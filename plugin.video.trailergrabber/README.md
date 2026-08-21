@@ -54,10 +54,13 @@ so it only happens for the item you ask about.
 
 ## Notes
 
-- Downloads use single-file formats only (`best[ext=mp4][height<=N]`). Merging
-  separate video and audio streams would need an ffmpeg binary, which LibreELEC
-  doesn't expose — Kodi's ffmpeg is internal. The trade-off is that 1080p is
-  usually the practical ceiling on YouTube for a single file.
+- With ffmpeg installed, downloads merge separate video and audio streams and
+  prefer H.264/AAC over YouTube's AV1/Opus "best", which many set-top boxes
+  cannot decode in hardware. Without it, only the 360p progressive stream is
+  usable — YouTube publishes nothing higher as a single file any more.
+- A few studios restrict their videos to clients that carry nothing above 360p.
+  The add-on checks TMDb's other listings for the same film before settling,
+  and says so in the notification when it had to.
 - Certification filtering uses TMDb's `certification.lte` with
   `certification_country=US`. Unrated films may still appear; if that bothers
   you, the details dialog will show "Not rated".
@@ -73,11 +76,14 @@ plugin.video.trailergrabber/
 ├── addon.xml
 └── resources/
     ├── settings.xml
+    ├── icon.png / fanart.jpg
     ├── language/resource.language.en_gb/strings.po
     └── lib/
         ├── config.py         settings accessors and paths
         ├── tmdb.py           TMDb client (stdlib only)
         ├── genres.py         genre cache + multi-select dialog
         ├── ytdlp_loader.py   finds or bootstraps yt-dlp
-        └── downloader.py     download + FIFO prune
+        ├── ffmpeg_loader.py  finds or bootstraps a static ffmpeg
+        ├── kodi_compat.py    works around Kodi's broken datetime.strptime
+        └── downloader.py     format selection, download, FIFO prune
 ```

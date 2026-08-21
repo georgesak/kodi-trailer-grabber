@@ -55,7 +55,7 @@ msgid "Maximum resolution"
 msgstr ""
 
 msgctxt "#32026"
-msgid "Only single-file formats are used, so no merging or ffmpeg is needed."
+msgid "Honoured only when ffmpeg is installed. Without it, YouTube offers nothing above 360p as a single file."
 msgstr ""
 
 msgctxt "#32027"
@@ -131,7 +131,7 @@ msgid "Show status"
 msgstr ""
 
 msgctxt "#32054"
-msgid "Trailer count, folder path and yt-dlp version."
+msgid "Trailer count, folder path, and yt-dlp and ffmpeg versions."
 msgstr ""
 
 msgctxt "#32055"
