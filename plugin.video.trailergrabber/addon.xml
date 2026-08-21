@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.trailergrabber"
+       name="Trailer Grabber"
+       version="1.0.0"
+       provider-name="you">
+
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <!-- Optional: if script.module.yt-dlp is available in one of your repos it
+         will be used. If not, the add-on can fetch yt-dlp into its own profile
+         directory (Settings > Maintenance > Install / update yt-dlp). -->
+    <import addon="script.module.yt-dlp" optional="true"/>
+  </requires>
+
+  <extension point="xbmc.python.pluginsource" library="addon.py">
+    <provides>video</provides>
+  </extension>
+
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Browse TMDb and download trailers for PreShow</summary>
+    <description lang="en_GB">Lists popular movies from TMDb with genre and certification filters, and downloads the selected trailers straight into your PreShow Experience trailer folder. Keeps the folder trimmed to a fixed number of trailers, oldest first.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.jpg</fanart>
+    </assets>
+  </extension>
+
+</addon>

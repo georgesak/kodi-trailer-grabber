@@ -1,0 +1,10 @@
+# Normalise to LF in the repository so the add-on zip is byte-identical no
+# matter which machine builds it. Kodi and Python read LF happily on Windows.
+* text=auto eol=lf
+
+# Batch files are the exception: cmd.exe wants CRLF.
+*.bat text eol=crlf
+
+# Never touch the assets.
+*.png binary
+*.jpg binary

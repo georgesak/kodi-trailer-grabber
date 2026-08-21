@@ -1,0 +1,151 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.trailergrabber\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgctxt "#32001"
+msgid "General"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Filters"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Maintenance"
+msgstr ""
+
+msgctxt "#32010"
+msgid "TMDb account"
+msgstr ""
+
+msgctxt "#32011"
+msgid "API key"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Your TMDb v3 API key. Easiest way to enter it: Kodi web interface from a laptop."
+msgstr ""
+
+msgctxt "#32020"
+msgid "Trailer folder"
+msgstr ""
+
+msgctxt "#32021"
+msgid "Folder"
+msgstr ""
+
+msgctxt "#32022"
+msgid "The folder PreShow Experience pulls its random trailers from."
+msgstr ""
+
+msgctxt "#32023"
+msgid "Keep at most"
+msgstr ""
+
+msgctxt "#32024"
+msgid "Once the folder goes over this many trailers, the oldest are deleted."
+msgstr ""
+
+msgctxt "#32025"
+msgid "Maximum resolution"
+msgstr ""
+
+msgctxt "#32026"
+msgid "Only single-file formats are used, so no merging or ffmpeg is needed."
+msgstr ""
+
+msgctxt "#32027"
+msgid "720p"
+msgstr ""
+
+msgctxt "#32028"
+msgid "1080p"
+msgstr ""
+
+msgctxt "#32029"
+msgid "4K"
+msgstr ""
+
+msgctxt "#32030"
+msgid "Genres"
+msgstr ""
+
+msgctxt "#32031"
+msgid "Currently excluded"
+msgstr ""
+
+msgctxt "#32032"
+msgid "Choose genres to exclude"
+msgstr ""
+
+msgctxt "#32033"
+msgid "Opens a multi-select list fetched live from TMDb."
+msgstr ""
+
+msgctxt "#32034"
+msgid "Clear genre exclusions"
+msgstr ""
+
+msgctxt "#32035"
+msgid "Excluded genre IDs (raw)"
+msgstr ""
+
+msgctxt "#32040"
+msgid "Age rating"
+msgstr ""
+
+msgctxt "#32041"
+msgid "Filter by certification"
+msgstr ""
+
+msgctxt "#32042"
+msgid "Also switches off adult results. Note that a trailer can be rated differently to its film."
+msgstr ""
+
+msgctxt "#32043"
+msgid "Highest certification to show"
+msgstr ""
+
+msgctxt "#32044"
+msgid "US certifications. Anything above this is hidden from the list."
+msgstr ""
+
+msgctxt "#32050"
+msgid "Tools"
+msgstr ""
+
+msgctxt "#32051"
+msgid "Install / update yt-dlp"
+msgstr ""
+
+msgctxt "#32052"
+msgid "Downloads yt-dlp into this add-on's own folder. Works on read-only LibreELEC."
+msgstr ""
+
+msgctxt "#32053"
+msgid "Show status"
+msgstr ""
+
+msgctxt "#32054"
+msgid "Trailer count, folder path and yt-dlp version."
+msgstr ""
+
+msgctxt "#32055"
+msgid "Prune trailer folder now"
+msgstr ""
+
+msgctxt "#32056"
+msgid "Delete the oldest trailers until the folder is back under the cap."
+msgstr ""
+
+msgctxt "#32057"
+msgid "Install / update ffmpeg"
+msgstr ""
+
+msgctxt "#32058"
+msgid "Optional, about 128 MB. YouTube only serves 360p as a single file; ffmpeg merges the separate video and audio streams so the maximum resolution setting can be honoured."
+msgstr ""

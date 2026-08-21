@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+  <section id="plugin.video.trailergrabber">
+
+    <category id="general" label="32001">
+      <group id="1" label="32010">
+        <setting id="api_key" type="string" label="32011" help="32012">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string">
+            <heading>32011</heading>
+          </control>
+        </setting>
+      </group>
+
+      <group id="2" label="32020">
+        <setting id="trailer_dir" type="path" label="32021" help="32022">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <writable>true</writable>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="button" format="path">
+            <heading>32021</heading>
+          </control>
+        </setting>
+        <setting id="trailer_cap" type="integer" label="32023" help="32024">
+          <level>0</level>
+          <default>20</default>
+          <constraints>
+            <minimum>1</minimum>
+            <step>1</step>
+            <maximum>200</maximum>
+          </constraints>
+          <control type="spinner" format="integer"/>
+        </setting>
+        <setting id="max_height" type="integer" label="32025" help="32026">
+          <level>0</level>
+          <default>1080</default>
+          <constraints>
+            <options>
+              <option label="32027">720</option>
+              <option label="32028">1080</option>
+              <option label="32029">2160</option>
+            </options>
+          </constraints>
+          <control type="list" format="integer"/>
+        </setting>
+      </group>
+    </category>
+
+    <category id="filters" label="32002">
+      <group id="1" label="32030">
+        <!-- Kodi 21 rejects <control type="label">, which silently drops the
+             whole setting from the dialog, so this read-only display uses an
+             edit control. It is rewritten whenever genres are chosen. -->
+        <setting id="excluded_genres_label" type="string" label="32031">
+          <level>0</level>
+          <default>None</default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string"/>
+        </setting>
+        <setting id="choose_genres" type="action" label="32032" help="32033">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=choose_genres)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="clear_genres" type="action" label="32034">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=clear_genres)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="excluded_genres" type="string" label="32035">
+          <level>4</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string"/>
+        </setting>
+      </group>
+
+      <group id="2" label="32040">
+        <setting id="filter_certification" type="boolean" label="32041" help="32042">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="max_certification" type="string" label="32043" help="32044">
+          <level>0</level>
+          <default>PG-13</default>
+          <dependencies>
+            <dependency type="visible" setting="filter_certification" operator="is">true</dependency>
+          </dependencies>
+          <constraints>
+            <options>
+              <option>G</option>
+              <option>PG</option>
+              <option>PG-13</option>
+              <option>R</option>
+              <option>NC-17</option>
+            </options>
+          </constraints>
+          <control type="list" format="string"/>
+        </setting>
+      </group>
+    </category>
+
+    <category id="maintenance" label="32003">
+      <group id="1" label="32050">
+        <setting id="install_ytdlp" type="action" label="32051" help="32052">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=install_ytdlp)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="install_ffmpeg" type="action" label="32057" help="32058">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=install_ffmpeg)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="status" type="action" label="32053" help="32054">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=status)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="prune_now" type="action" label="32055" help="32056">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=prune)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+      </group>
+    </category>
+
+  </section>
+</settings>
