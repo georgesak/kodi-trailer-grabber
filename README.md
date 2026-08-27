@@ -2,7 +2,7 @@
 
 # Trailer Grabber
 
-A Kodi add-on that browses popular films on TMDb and downloads their trailers straight into the folder [PreShow Experience](https://github.com/ruuk/script.preshowexperience) plays its pre-roll from.
+A Kodi add-on that browses popular films on TMDb and downloads their trailers straight into a folder. This is useful in combination with [PreShow Experience](https://github.com/ruuk/script.preshowexperience), so that the trailers shown are from a list of curated ones based on your preference.
 
 Built for a LibreELEC box, where the root filesystem is read-only and nothing can be pip-installed: yt-dlp and ffmpeg are fetched into the add-on's own profile directory instead.
 
