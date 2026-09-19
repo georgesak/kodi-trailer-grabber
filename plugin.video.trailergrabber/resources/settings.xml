@@ -50,6 +50,38 @@
           </constraints>
           <control type="list" format="integer"/>
         </setting>
+        <setting id="normalize_audio" type="boolean" label="32091" help="32092">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+
+      <group id="3" label="32080">
+        <setting id="default_click_action" type="string" label="32081" help="32082">
+          <level>0</level>
+          <default>grab</default>
+          <constraints>
+            <options>
+              <option label="32083">grab</option>
+              <option label="32084">play</option>
+              <option label="32098">menu</option>
+            </options>
+          </constraints>
+          <control type="list" format="string"/>
+        </setting>
+        <setting id="playback_engine" type="string" label="32085" help="32086">
+          <level>0</level>
+          <default>auto</default>
+          <constraints>
+            <options>
+              <option label="32087">auto</option>
+              <option label="32088">direct</option>
+              <option label="32089">youtube</option>
+            </options>
+          </constraints>
+          <control type="list" format="string"/>
+        </setting>
       </group>
     </category>
 
@@ -91,27 +123,71 @@
       </group>
 
       <group id="2" label="32040">
-        <setting id="filter_certification" type="boolean" label="32041" help="32042">
+        <setting id="max_certification" type="string" label="32041" help="32042">
           <level>0</level>
-          <default>false</default>
-          <control type="toggle"/>
-        </setting>
-        <setting id="max_certification" type="string" label="32043" help="32044">
-          <level>0</level>
-          <default>PG-13</default>
-          <dependencies>
-            <dependency type="visible" setting="filter_certification" operator="is">true</dependency>
-          </dependencies>
+          <default>none</default>
           <constraints>
             <options>
-              <option>G</option>
-              <option>PG</option>
-              <option>PG-13</option>
-              <option>R</option>
-              <option>NC-17</option>
+              <option label="32043">none</option>
+              <option label="32046">G</option>
+              <option label="32047">PG</option>
+              <option label="32048">PG-13</option>
+              <option label="32049">R</option>
+              <option label="32070">NC-17</option>
             </options>
           </constraints>
           <control type="list" format="string"/>
+        </setting>
+        <setting id="allow_unrated" type="boolean" label="32044" help="32045">
+          <level>0</level>
+          <default>true</default>
+          <dependencies>
+            <dependency type="visible" setting="max_certification" operator="!is">none</dependency>
+          </dependencies>
+          <control type="toggle"/>
+        </setting>
+      </group>
+
+      <group id="3" label="32060">
+        <setting id="theatrical_mode" type="string" label="32061" help="32062">
+          <level>0</level>
+          <default>both</default>
+          <constraints>
+            <options>
+              <option label="32063">both</option>
+              <option label="32064">theatres</option>
+              <option label="32065">upcoming</option>
+            </options>
+          </constraints>
+          <control type="list" format="string"/>
+        </setting>
+        <setting id="theatrical_window" type="integer" label="32066" help="32067">
+          <level>0</level>
+          <default>60</default>
+          <dependencies>
+            <dependency type="visible" setting="theatrical_mode" operator="!is">upcoming</dependency>
+          </dependencies>
+          <constraints>
+            <minimum>14</minimum>
+            <step>5</step>
+            <maximum>180</maximum>
+          </constraints>
+          <control type="spinner" format="integer"/>
+        </setting>
+        <setting id="region" type="string" label="32068" help="32069">
+          <level>0</level>
+          <default>US</default>
+          <constraints>
+            <allowempty>false</allowempty>
+          </constraints>
+          <control type="edit" format="string">
+            <heading>32068</heading>
+          </control>
+        </setting>
+        <setting id="exclude_rereleases" type="boolean" label="32071" help="32072">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
         </setting>
       </group>
     </category>
@@ -142,6 +218,13 @@
         <setting id="prune_now" type="action" label="32055" help="32056">
           <level>0</level>
           <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=prune)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
+        <setting id="normalize_all" type="action" label="32093" help="32094">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=normalize_all)</data>
           <control type="button" format="action">
             <close>false</close>
           </control>

@@ -71,24 +71,47 @@ class Tmdb:
         return self._get("/genre/movie/list").get("genres", [])
 
     def discover(self, page=1, without_genres=None, max_certification=None,
-                 include_adult=False, min_votes=50):
-        """Popular movies, filtered server-side.
+                 allow_unrated=True, include_adult=False, min_votes=None,
+                 with_release_type="2|3", release_date_gte=None,
+                 release_date_lte=None, region=None,
+                 primary_release_date_gte=None):
+        """Movies filtered server-side.
 
         Everything the list view needs comes back in this one call: poster,
         title, release_date, genre_ids, vote_average, overview.
         """
+        target_region = region or self.region
         params = {
             "sort_by": "popularity.desc",
             "page": page,
             "include_adult": "true" if include_adult else "false",
             "include_video": "false",
-            "vote_count.gte": min_votes,
         }
+        if min_votes is not None:
+            params["vote_count.gte"] = min_votes
+        if with_release_type:
+            params["with_release_type"] = with_release_type
+        if target_region:
+            params["region"] = target_region
+        if release_date_gte:
+            params["release_date.gte"] = release_date_gte
+        if release_date_lte:
+            params["release_date.lte"] = release_date_lte
+        if primary_release_date_gte:
+            params["primary_release_date.gte"] = primary_release_date_gte
         if without_genres:
             params["without_genres"] = ",".join(str(g) for g in without_genres)
         if max_certification:
-            params["certification_country"] = self.region
-            params["certification.lte"] = max_certification
+            params["certification_country"] = target_region
+            if allow_unrated:
+                if max_certification in US_CERTIFICATIONS:
+                    idx = US_CERTIFICATIONS.index(max_certification)
+                    allowed = US_CERTIFICATIONS[:idx + 1] + ["NR"]
+                    params["certification"] = "|".join(allowed)
+                else:
+                    params["certification"] = "%s|NR" % max_certification
+            else:
+                params["certification.lte"] = max_certification
         return self._get("/discover/movie", **params)
 
     def videos(self, movie_id):

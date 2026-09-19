@@ -1,13 +1,13 @@
 # Trailer Grabber
 
-A Kodi add-on that lists popular films from TMDb, filters them by genre and
-certification, and downloads the trailers straight into your PreShow Experience
-trailer folder. Everything runs on the LibreELEC box — no Docker, no external
-host.
+A Kodi add-on that lists current in-theatre and upcoming films from TMDb,
+filters them by genre, maximum age rating, and theatrical window, and downloads
+the trailers straight into your PreShow Experience trailer folder. Everything
+runs on the LibreELEC box — no Docker, no external host.
 
 ## Install
 
-1. Copy `plugin.video.trailergrabber-1.0.0.zip` to the NUC (SMB share, USB stick,
+1. Copy `plugin.video.trailergrabber-2.0.0.zip` to the NUC (SMB share, USB stick,
    or `scp` to `/storage/`).
 2. Kodi → Add-ons → Install from zip file → pick the zip.
 3. Open the add-on settings.
@@ -39,25 +39,42 @@ fetches a static build into the same profile directory as yt-dlp.
 
 Without it the add-on still works, but every trailer is capped at 360p and the
 maximum resolution setting has no effect. With it you get H.264/AAC at your
-chosen height. *Status* reports which of the two you are on.
+chosen height, and audio is automatically normalized to EBU R128 (-16 LUFS)
+for consistent playback volume. *Status* reports which of the two you are on.
 
 ## Using it
 
-Open the add-on and you get the popular list: poster, title, year, genres,
-rating and plot, all from a single TMDb `discover` call. Titles you already have
-a trailer for are marked with a green asterisk.
+Open the add-on and you get the in-theatre and upcoming list: poster, title,
+year, genres, rating and plot, all from a single TMDb `discover` call. Titles you
+already have a trailer for are marked with a green asterisk.
 
-Click one and it finds the best YouTube trailer, downloads it, then prunes the
-folder back under your cap by deleting the oldest files. Context menu on any
-item gives you certification, runtime and vote count — that's a second API call,
-so it only happens for the item you ask about.
+Click one to download its trailer (or preview it, or bring up the context menu,
+depending on *Default click action* in settings). Downloaded trailers automatically
+prune the folder back under your cap by deleting the oldest files.
+
+Context menu options on any item:
+- **Play trailer**: Plays the trailer right inside Kodi. If already downloaded, it
+  instantly plays the local high-quality file; if not yet downloaded, it streams
+  the trailer online.
+- **Choose trailer...**: Displays all listed YouTube trailers/teasers for the film
+  (with resolution, type, and publish dates), allowing you to pick an alternate cut
+  to download or preview.
+- **Normalize audio**: Appears for downloaded titles to re-process audio loudness
+  using ffmpeg (EBU R128 `loudnorm`).
+- **Delete local trailer**: Appears for downloaded titles to delete the local file
+  and clear the asterisk marker.
+- **Details / certification**: Shows certification, theatrical release date, runtime,
+  vote count, and genres.
+- **Prune trailer folder now**: Immediately trims the folder back under your cap.
 
 ## Notes
 
 - With ffmpeg installed, downloads merge separate video and audio streams and
   prefer H.264/AAC over YouTube's AV1/Opus "best", which many set-top boxes
-  cannot decode in hardware. Without it, only the 360p progressive stream is
-  usable — YouTube publishes nothing higher as a single file any more.
+  cannot decode in hardware. Audio is also normalized using ffmpeg's `loudnorm` filter
+  so that quiet indie trailers and booming action trailers play at a consistent level.
+  Without ffmpeg, only the 360p progressive stream is usable and audio normalization
+  is disabled.
 - A few studios restrict their videos to clients that carry nothing above 360p.
   The add-on checks TMDb's other listings for the same film before settling,
   and says so in the notification when it had to.

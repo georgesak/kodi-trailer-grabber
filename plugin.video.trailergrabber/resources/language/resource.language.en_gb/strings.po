@@ -95,23 +95,47 @@ msgid "Excluded genre IDs (raw)"
 msgstr ""
 
 msgctxt "#32040"
-msgid "Age rating"
+msgid "Age / content rating"
 msgstr ""
 
 msgctxt "#32041"
-msgid "Filter by certification"
+msgid "Maximum rating"
 msgstr ""
 
 msgctxt "#32042"
-msgid "Also switches off adult results. Note that a trailer can be rated differently to its film."
+msgid "Highest certification to show. For example, PG-13 excludes R and NC-17 films."
 msgstr ""
 
 msgctxt "#32043"
-msgid "Highest certification to show"
+msgid "No limit (All ratings)"
 msgstr ""
 
 msgctxt "#32044"
-msgid "US certifications. Anything above this is hidden from the list."
+msgid "Allow unrated & pending"
+msgstr ""
+
+msgctxt "#32045"
+msgid "Include films not yet officially rated (common for upcoming releases)."
+msgstr ""
+
+msgctxt "#32046"
+msgid "G"
+msgstr ""
+
+msgctxt "#32047"
+msgid "PG"
+msgstr ""
+
+msgctxt "#32048"
+msgid "PG-13"
+msgstr ""
+
+msgctxt "#32049"
+msgid "R"
+msgstr ""
+
+msgctxt "#32070"
+msgid "NC-17"
 msgstr ""
 
 msgctxt "#32050"
@@ -148,4 +172,128 @@ msgstr ""
 
 msgctxt "#32058"
 msgid "Optional, about 128 MB. YouTube only serves 360p as a single file; ffmpeg merges the separate video and audio streams so the maximum resolution setting can be honoured."
+msgstr ""
+
+msgctxt "#32060"
+msgid "Releases"
+msgstr ""
+
+msgctxt "#32061"
+msgid "Show releases"
+msgstr ""
+
+msgctxt "#32062"
+msgid "Filter movies to those currently in theatres, upcoming, or both."
+msgstr ""
+
+msgctxt "#32063"
+msgid "In theatres & upcoming"
+msgstr ""
+
+msgctxt "#32064"
+msgid "In theatres only"
+msgstr ""
+
+msgctxt "#32065"
+msgid "Upcoming only"
+msgstr ""
+
+msgctxt "#32066"
+msgid "Theatrical window (days)"
+msgstr ""
+
+msgctxt "#32067"
+msgid "How many days after theatrical release a film is considered still in theatres."
+msgstr ""
+
+msgctxt "#32068"
+msgid "Release region"
+msgstr ""
+
+msgctxt "#32069"
+msgid "Two-letter country code (e.g. US, GB, CA) used for theatrical release dates."
+msgstr ""
+
+msgctxt "#32071"
+msgid "Exclude re-releases of older films"
+msgstr ""
+
+msgctxt "#32072"
+msgid "Hides catalog films (such as Practical Magic or Star Wars) returning to theatres for anniversary screenings or limited re-releases."
+msgstr ""
+
+msgctxt "#32080"
+msgid "Playback & interaction"
+msgstr ""
+
+msgctxt "#32081"
+msgid "Default click action"
+msgstr ""
+
+msgctxt "#32082"
+msgid "Action performed when clicking or selecting a movie from the list."
+msgstr ""
+
+msgctxt "#32083"
+msgid "Download trailer"
+msgstr ""
+
+msgctxt "#32084"
+msgid "Play / preview trailer"
+msgstr ""
+
+msgctxt "#32085"
+msgid "Playback engine"
+msgstr ""
+
+msgctxt "#32086"
+msgid "Method used to stream online trailers. Direct stream uses yt-dlp; YouTube add-on uses plugin.video.youtube."
+msgstr ""
+
+msgctxt "#32087"
+msgid "Auto (Direct stream with fallback)"
+msgstr ""
+
+msgctxt "#32088"
+msgid "Direct stream (yt-dlp)"
+msgstr ""
+
+msgctxt "#32089"
+msgid "YouTube add-on (plugin.video.youtube)"
+msgstr ""
+
+msgctxt "#32090"
+msgid "Audio normalization"
+msgstr ""
+
+msgctxt "#32091"
+msgid "Normalize audio (ffmpeg)"
+msgstr ""
+
+msgctxt "#32092"
+msgid "Normalize trailer audio loudness using ffmpeg (EBU R128) so volume across all trailers is consistent."
+msgstr ""
+
+msgctxt "#32093"
+msgid "Normalize all local trailers"
+msgstr ""
+
+msgctxt "#32094"
+msgid "Run ffmpeg audio loudness normalization on all trailers currently in your trailer folder."
+msgstr ""
+
+msgctxt "#32095"
+msgid "Normalize audio"
+msgstr ""
+
+msgctxt "#32096"
+msgid "Normalizing audio with ffmpeg..."
+msgstr ""
+
+msgctxt "#32097"
+msgid "Normalized audio for %s"
+msgstr ""
+
+msgctxt "#32098"
+msgid "Context menu"
 msgstr ""

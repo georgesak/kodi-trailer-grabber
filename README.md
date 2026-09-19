@@ -12,8 +12,9 @@ Built for a LibreELEC box, where the root filesystem is read-only and nothing ca
 
 ## What it does
 
-- Lists popular films from TMDb with poster, year, genres, rating and plot, from a single `discover` call.
-- Filters by excluded genres and by US certification, server-side.
+- Lists current in-theatre and upcoming films from TMDb with poster, year, genres, rating and plot, from a single `discover` call.
+- Filters by theatrical releases (`with_release_type=2|3`) to avoid movies already released to disk or streaming.
+- Filters by excluded genres, release region, and age certification, server-side.
 - Downloads the best available trailer and prunes the folder back under your cap, oldest first.
 - Marks films you already have a trailer for with a green asterisk.
 
@@ -38,8 +39,8 @@ Built for a LibreELEC box, where the root filesystem is read-only and nothing ca
 
 YouTube no longer publishes progressive (video and audio in one file) streams above 360p. Anything higher arrives as separate video-only and audio-only streams that must be merged, and merging needs an ffmpeg **binary** — which LibreELEC does not have, because Kodi links ffmpeg as libraries rather than shipping a callable one.
 
-- **With ffmpeg** — trailers at your chosen height, preferring H.264/AAC over YouTube's AV1/Opus "best", which many set-top boxes cannot decode in hardware.
-- **Without it** — every trailer is capped at 360p and the maximum resolution setting has no effect.
+- **With ffmpeg** — trailers at your chosen height, preferring H.264/AAC over YouTube's AV1/Opus "best", which many set-top boxes cannot decode in hardware. Audio loudness is automatically normalized via EBU R128 (`loudnorm` at -16 LUFS) so volume across trailers is consistent in PreShow sequences.
+- **Without it** — every trailer is capped at 360p, the maximum resolution setting has no effect, and audio normalization is unavailable.
 
 Maintenance → **Status** reports which of the two you are on.
 
@@ -51,14 +52,31 @@ Some films are capped at 360p regardless: a few studios restrict their videos to
 | --- | --- | --- |
 | Keep at most | 20 | Once the folder exceeds this, the oldest trailers are deleted. |
 | Maximum resolution | 1080p | Honoured only when ffmpeg is installed. |
+| Normalize audio | on | Normalizes trailer audio loudness using ffmpeg (EBU R128 loudnorm at -16 LUFS). |
+| Default click action | Download trailer | Primary click behavior: Download trailer, Play / preview trailer, or Context menu. |
+| Playback engine | Auto | Stream engine for preview: Auto (direct with fallback), Direct stream (yt-dlp), or YouTube add-on. |
+| Show releases | In theatres & upcoming | In theatres & upcoming, In theatres only, or Upcoming only. |
+| Theatrical window | 60 | Days after theatrical premiere a film is considered still in theatres. |
+| Release region | US | Two-letter country code for release dates and age certifications. |
+| Exclude re-releases of older films | on | Exclude catalog movies (such as Practical Magic or Star Wars) returning to theatres for anniversary screenings. |
 | Excluded genres | none | Multi-select, fetched live from TMDb. |
-| Filter by certification | off | US certifications via `certification.lte`; also switches off adult results. |
+| Maximum rating | none | Ceiling age rating (e.g. PG-13 excludes R and NC-17). |
+| Allow unrated & pending | on | Include unrated/pending films when a maximum rating is set. |
+
+## Context menu actions
+
+- **Play trailer**: Plays local video file if already grabbed (instant, full resolution); streams online trailer otherwise.
+- **Choose trailer...**: Opens an interactive list of all listed YouTube trailers/teasers with resolutions and dates, allowing you to pick one to download or preview.
+- **Normalize audio**: Available on downloaded trailers to re-process audio loudness using ffmpeg.
+- **Delete local trailer**: Deletes a downloaded trailer from the folder and clears its downloaded marker.
+- **Details / certification**: Displays certification, theatrical release date, runtime, ratings, and genres.
+- **Prune trailer folder now**: Trims the trailer folder back under the configured cap.
 
 ## Notes and limitations
 
 - A trailer's own rating can differ from the film's — a red-band trailer on a PG-13 film is possible.
 - Unrated films can still appear when certification filtering is on; the details dialog shows "Not rated".
-- `vote_count.gte=50` keeps the popular list from filling with noise.
+- `with_release_type=2|3` ensures only films with theatrical releases are shown.
 - Filenames are `Title Year.mp4`, so re-grabbing a film replaces its trailer rather than accumulating copies.
 
 ## Building from source

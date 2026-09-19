@@ -29,7 +29,7 @@ def localise(string_id):
 
 def get(key, default=""):
     try:
-        value = ADDON.getSetting(key)
+        value = xbmcaddon.Addon().getSetting(key)
     except Exception:
         return default
     return value if value != "" else default
@@ -74,9 +74,15 @@ def excluded_genre_ids():
 
 def max_certification():
     """Empty string means no certification filter at all."""
-    if not get_bool("filter_certification", False):
+    val = get("max_certification", "none").strip()
+    if val.lower() in ("", "none", "false"):
         return ""
-    return get("max_certification", "PG-13")
+    return val
+
+
+def allow_unrated():
+    """Whether to include unrated/pending films when max_certification is set."""
+    return get_bool("allow_unrated", True)
 
 
 def trailer_cap():
@@ -85,6 +91,46 @@ def trailer_cap():
 
 def max_height():
     return get_int("max_height", 1080)
+
+
+def normalize_audio():
+    """Whether to normalize trailer audio loudness using ffmpeg (EBU R128)."""
+    return get_bool("normalize_audio", True)
+
+
+def theatrical_mode():
+    """'both', 'theatres', or 'upcoming'"""
+    mode = get("theatrical_mode", "both").lower()
+    return mode if mode in ("both", "theatres", "upcoming") else "both"
+
+
+def theatrical_window():
+    """Days after premiere a film is considered still in theatres."""
+    return max(14, get_int("theatrical_window", 60))
+
+
+def region():
+    """Two-letter country code for release dates and certifications."""
+    return get("region", "US").strip().upper() or "US"
+
+
+def exclude_rereleases():
+    """Whether to exclude catalog re-releases of older movies."""
+    return get_bool("exclude_rereleases", True)
+
+
+def default_click_action():
+    """'grab' (download trailer), 'play' (play / preview trailer), or 'menu' (context menu)."""
+    action = get("default_click_action", "grab").lower()
+    if action in ("menu", "context_menu"):
+        return "menu"
+    return action if action in ("grab", "play") else "grab"
+
+
+def playback_engine():
+    """'auto', 'direct', or 'youtube'."""
+    engine = get("playback_engine", "auto").lower()
+    return engine if engine in ("auto", "direct", "youtube") else "auto"
 
 
 def open_settings():

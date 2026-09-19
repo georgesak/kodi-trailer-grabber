@@ -46,12 +46,25 @@ def find():
     yt-dlp wants the directory, not the executable path.
     """
     local = _bin_dir()
-    if os.path.isfile(os.path.join(local, "ffmpeg")):
-        return local
+    for name in ("ffmpeg", "ffmpeg.exe"):
+        if os.path.isfile(os.path.join(local, name)):
+            return local
     system = shutil.which("ffmpeg")
     if system:
         return os.path.dirname(system)
     return None
+
+
+def binary():
+    """Return the absolute path to the ffmpeg executable, or None."""
+    ffmpeg_dir = find()
+    if not ffmpeg_dir:
+        return None
+    for name in ("ffmpeg", "ffmpeg.exe"):
+        candidate = os.path.join(ffmpeg_dir, name)
+        if os.path.isfile(candidate):
+            return candidate
+    return shutil.which("ffmpeg", path=ffmpeg_dir) or shutil.which("ffmpeg")
 
 
 def installed():
