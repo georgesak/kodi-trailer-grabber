@@ -1,6 +1,6 @@
 <img src="plugin.video.trailergrabber/resources/icon.png" width="96" align="right" alt="">
 
-# Trailer Grabber
+# Kodi Trailer Grabber
 
 A Kodi add-on that browses popular films on TMDb and downloads their trailers straight into a folder. This is useful in combination with [PreShow Experience](https://github.com/ruuk/script.preshowexperience), so that the trailers shown are from a list of curated ones based on your preference.
 
