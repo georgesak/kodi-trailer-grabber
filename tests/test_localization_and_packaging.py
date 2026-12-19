@@ -1,7 +1,6 @@
 """Tests for Phase 5: localization integrity, v3.0.0 metadata, icon.png, and build.py."""
 
 import ast
-import hashlib
 import os
 import re
 import struct
@@ -172,73 +171,6 @@ class TestLocalizationAndPackaging(unittest.TestCase):
                 self.assertNotIn("__pycache__", name)
                 self.assertFalse(name.endswith(".pyc"))
                 self.assertNotIn("/tests/", name)
-
-    def test_build_repo_generates_valid_kodi_repository_tree(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = build.build_repo(out_dir=tmpdir, skip_syntax_check=True)
-            pages_dir = result["pages_dir"]
-            self.assertEqual(
-                os.path.basename(result["plugin_zip"]),
-                "plugin.video.trailergrabber-3.0.0.zip",
-            )
-            self.assertEqual(
-                os.path.basename(result["repo_zip"]),
-                "repository.trailergrabber-1.0.0.zip",
-            )
-            for rel in (
-                ".nojekyll",
-                "addons.xml",
-                "addons.xml.md5",
-                "index.html",
-                "repository.trailergrabber-1.0.0.zip",
-                "plugin.video.trailergrabber/plugin.video.trailergrabber-3.0.0.zip",
-                "plugin.video.trailergrabber/plugin.video.trailergrabber-3.0.0.zip.md5",
-                "plugin.video.trailergrabber/addon.xml",
-                "plugin.video.trailergrabber/resources/icon.png",
-                "plugin.video.trailergrabber/resources/fanart.jpg",
-                "repository.trailergrabber/repository.trailergrabber-1.0.0.zip",
-                "repository.trailergrabber/repository.trailergrabber-1.0.0.zip.md5",
-                "repository.trailergrabber/addon.xml",
-                "repository.trailergrabber/resources/icon.png",
-            ):
-                self.assertTrue(
-                    os.path.isfile(os.path.join(pages_dir, rel)),
-                    "Missing %s in generated Kodi repository site" % rel,
-                )
-
-            addons_xml_path = os.path.join(pages_dir, "addons.xml")
-            addons_root = ET.parse(addons_xml_path).getroot()
-            versions = {
-                el.attrib["id"]: el.attrib["version"]
-                for el in addons_root.findall("addon")
-            }
-            self.assertEqual(
-                versions,
-                {
-                    "plugin.video.trailergrabber": "3.0.0",
-                    "repository.trailergrabber": "1.0.0",
-                },
-            )
-            with open(addons_xml_path, "rb") as handle:
-                expected_md5 = hashlib.md5(handle.read()).hexdigest()
-            with open(
-                os.path.join(pages_dir, "addons.xml.md5"), "r", encoding="utf-8"
-            ) as handle:
-                self.assertEqual(handle.read().strip(), expected_md5)
-
-            with open(
-                os.path.join(pages_dir, "index.html"), "r", encoding="utf-8"
-            ) as handle:
-                html = handle.read()
-            self.assertTrue(html.startswith("<!DOCTYPE html>"))
-            anchors = re.findall(r"<a\s+[^>]*>.*?</a>", html, flags=re.DOTALL)
-            self.assertEqual(
-                anchors,
-                [
-                    '<a href="repository.trailergrabber-1.0.0.zip">'
-                    "repository.trailergrabber-1.0.0.zip</a>"
-                ],
-            )
 
 
 if __name__ == "__main__":

@@ -3,10 +3,8 @@
 
 import argparse
 import fnmatch
-import hashlib
 import os
 import py_compile
-import re
 import shutil
 import xml.etree.ElementTree as ET
 import zipfile
@@ -21,7 +19,6 @@ EXCLUDE_DIRS = {
     ".idea",
     "dist",
     "build",
-    "repository",
     "test",
     "tests",
 }
@@ -135,21 +132,12 @@ def build_addon(source=None, out_dir=None, clean=False, skip_syntax_check=False)
             entries.append((full_path, entry_name))
             seen_entry_names.add(entry_name)
 
-    parent_root = os.path.dirname(source_root)
-    is_top_level = os.path.abspath(parent_root) == os.path.abspath(repo_root)
     for extra in ("README.md", "LICENSE"):
+        extra_path = os.path.join(repo_root, extra)
         extra_entry = "%s/%s" % (addon_id, extra)
-        if extra_entry in seen_entry_names:
-            continue
-        extra_path = os.path.join(parent_root, extra)
-        if not os.path.isfile(extra_path) and extra == "LICENSE":
-            extra_path = os.path.join(repo_root, extra)
-        if not os.path.isfile(extra_path):
-            continue
-        if extra == "README.md" and not is_top_level:
-            continue
-        entries.append((extra_path, extra_entry))
-        seen_entry_names.add(extra_entry)
+        if os.path.isfile(extra_path) and extra_entry not in seen_entry_names:
+            entries.append((extra_path, extra_entry))
+            seen_entry_names.add(extra_entry)
 
     if "%s/addon.xml" % addon_id not in seen_entry_names:
         raise RuntimeError("addon.xml missing from package entries.")
@@ -188,156 +176,10 @@ def build_addon(source=None, out_dir=None, clean=False, skip_syntax_check=False)
     return zip_path
 
 
-def _md5_hex(path):
-    digest = hashlib.md5()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def build_repo(out_dir=None, site_dir=None, clean=False, skip_syntax_check=False):
-    """Build both add-on zips and a GitHub Pages Kodi repository tree."""
-    repo_root = os.path.dirname(os.path.abspath(__file__))
-    target_dir = os.path.abspath(out_dir or os.path.join(repo_root, "dist"))
-    pages_dir = os.path.abspath(site_dir or os.path.join(target_dir, "gh-pages"))
-
-    plugin_source = _find_addon_root(repo_root)
-    repo_source = os.path.join(
-        repo_root, "repository", "repository.trailergrabber"
-    )
-    if not os.path.isfile(os.path.join(repo_source, "addon.xml")):
-        raise RuntimeError(
-            "Repository add-on not found at '%s'." % repo_source
-        )
-
-    plugin_zip = build_addon(
-        source=plugin_source,
-        out_dir=target_dir,
-        clean=clean,
-        skip_syntax_check=skip_syntax_check,
-    )
-    repo_zip = build_addon(
-        source=repo_source,
-        out_dir=target_dir,
-        clean=False,
-        skip_syntax_check=skip_syntax_check,
-    )
-
-    if os.path.isdir(pages_dir):
-        shutil.rmtree(pages_dir)
-    os.makedirs(pages_dir, exist_ok=True)
-
-    with open(os.path.join(pages_dir, ".nojekyll"), "wb"):
-        pass
-
-    xml_bodies = []
-    for addon_dir, zip_path in (
-        (plugin_source, plugin_zip),
-        (repo_source, repo_zip),
-    ):
-        addon_xml_path = os.path.join(addon_dir, "addon.xml")
-        addon_root = ET.parse(addon_xml_path).getroot()
-        addon_id = addon_root.attrib["id"].strip()
-
-        dest_addon_dir = os.path.join(pages_dir, addon_id)
-        os.makedirs(dest_addon_dir, exist_ok=True)
-
-        zip_name = os.path.basename(zip_path)
-        dest_zip = os.path.join(dest_addon_dir, zip_name)
-        shutil.copy2(zip_path, dest_zip)
-        with open(dest_zip + ".md5", "w", encoding="utf-8") as handle:
-            handle.write(_md5_hex(dest_zip))
-
-        shutil.copy2(addon_xml_path, os.path.join(dest_addon_dir, "addon.xml"))
-
-        assets_el = addon_root.find(
-            "./extension[@point='xbmc.addon.metadata']/assets"
-        )
-        if assets_el is not None:
-            for asset in assets_el:
-                rel_asset = (asset.text or "").strip().replace("\\", "/")
-                if not rel_asset:
-                    continue
-                src_asset = os.path.join(
-                    addon_dir, *rel_asset.split("/")
-                )
-                if os.path.isfile(src_asset):
-                    dst_asset = os.path.join(
-                        dest_addon_dir, *rel_asset.split("/")
-                    )
-                    os.makedirs(os.path.dirname(dst_asset), exist_ok=True)
-                    shutil.copy2(src_asset, dst_asset)
-
-        with open(addon_xml_path, "r", encoding="utf-8") as handle:
-            raw_xml = handle.read().strip()
-        body = re.sub(r"^<\?xml[^?]*\?>\s*", "", raw_xml)
-        xml_bodies.append(body)
-
-    repo_zip_name = os.path.basename(repo_zip)
-    shutil.copy2(repo_zip, os.path.join(pages_dir, repo_zip_name))
-
-    addons_xml_text = (
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-        "<addons>\n"
-        + "\n".join(xml_bodies)
-        + "\n</addons>\n"
-    )
-    addons_xml_bytes = addons_xml_text.encode("utf-8")
-    ET.fromstring(addons_xml_bytes)
-
-    with open(os.path.join(pages_dir, "addons.xml"), "wb") as handle:
-        handle.write(addons_xml_bytes)
-    with open(
-        os.path.join(pages_dir, "addons.xml.md5"), "w", encoding="utf-8"
-    ) as handle:
-        handle.write(hashlib.md5(addons_xml_bytes).hexdigest())
-
-    index_html = (
-        "<!DOCTYPE html>\n"
-        "<html>\n"
-        "<head>\n"
-        '  <meta charset="utf-8">\n'
-        "  <title>Kodi Trailer Grabber Repository</title>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <h1>Kodi Trailer Grabber Repository</h1>\n"
-        "  <ul>\n"
-        '    <li><a href="%(zip)s">%(zip)s</a></li>\n'
-        "  </ul>\n"
-        "  <p>Add this URL as a source in Kodi File Manager, then install "
-        "the repository zip above to receive automatic updates for Trailer "
-        "Grabber.</p>\n"
-        "</body>\n"
-        "</html>\n" % {"zip": repo_zip_name}
-    )
-    with open(
-        os.path.join(pages_dir, "index.html"), "w", encoding="utf-8"
-    ) as handle:
-        handle.write(index_html)
-
-    print("Built Kodi repository site at %s" % pages_dir)
-    return {
-        "plugin_zip": plugin_zip,
-        "repo_zip": repo_zip,
-        "pages_dir": pages_dir,
-    }
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", help="Folder holding addon.xml")
     parser.add_argument("--out-dir", help="Output directory (default: dist)")
-    parser.add_argument(
-        "--site-dir",
-        help="GitHub Pages output directory when using --repo "
-        "(default: <out-dir>/gh-pages)",
-    )
-    parser.add_argument(
-        "--repo",
-        action="store_true",
-        help="Build both add-on zips and the GitHub Pages Kodi repository",
-    )
     parser.add_argument(
         "--clean", action="store_true", help="Empty output directory first"
     )
@@ -347,20 +189,12 @@ def main():
         help="Skip py_compile syntax verification",
     )
     args = parser.parse_args()
-    if args.repo:
-        build_repo(
-            out_dir=args.out_dir,
-            site_dir=args.site_dir,
-            clean=args.clean,
-            skip_syntax_check=args.skip_syntax_check,
-        )
-    else:
-        build_addon(
-            source=args.source,
-            out_dir=args.out_dir,
-            clean=args.clean,
-            skip_syntax_check=args.skip_syntax_check,
-        )
+    build_addon(
+        source=args.source,
+        out_dir=args.out_dir,
+        clean=args.clean,
+        skip_syntax_check=args.skip_syntax_check,
+    )
 
 
 if __name__ == "__main__":

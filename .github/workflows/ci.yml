@@ -20,20 +20,14 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Build add-on and Kodi repository
-        run: python3 build.py --clean --repo
+      - name: Build add-on zip
+        run: python3 build.py --clean
 
-      - name: Upload add-on zips artifact
+      - name: Upload add-on zip artifact
         uses: actions/upload-artifact@v4
         with:
           name: addon-zip
           path: dist/*.zip
-
-      - name: Upload GitHub Pages repository artifact
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/gh-pages
 
   release:
     needs: test-and-build
@@ -63,26 +57,22 @@ jobs:
           name: addon-zip
           path: dist
 
-      - name: Attach zips to GitHub Release
+      - name: Attach zip to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
           generate_release_notes: true
 
-  deploy-pages:
-    needs: test-and-build
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: "pages"
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy Kodi Repository to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Notify georgesak/kodi-repository (optional)
+        env:
+          KODI_REPO_TOKEN: ${{ secrets.KODI_REPO_TOKEN }}
+        run: |
+          if [ -z "$KODI_REPO_TOKEN" ]; then
+            echo "KODI_REPO_TOKEN not set; skipping repository_dispatch."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $KODI_REPO_TOKEN" \
+            https://api.github.com/repos/georgesak/kodi-repository/dispatches \
+            -d '{"event_type":"addon-release"}' || true
