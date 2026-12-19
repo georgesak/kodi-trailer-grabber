@@ -43,7 +43,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem | Out-Null
 
 # Things that must never end up inside the zip.
 $excludeDirs = @('__pycache__', '.git', '.github', '.svn', '.vs', '.vscode',
-                 '.idea', 'dist', 'build', 'test', 'tests')
+                 '.idea', 'dist', 'build', 'repository', 'test', 'tests')
 $excludeFiles = @('build.ps1', 'build.bat', 'build.py', '*.pyc', '*.pyo', '*.zip',
                   '.gitignore', '.gitattributes', 'Thumbs.db', '.DS_Store',
                   '*.bak', '*.orig', '*~')

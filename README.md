@@ -23,7 +23,18 @@ Built for a LibreELEC box, where the root filesystem is read-only and nothing ca
 
 ## Install
 
-1. Download the zip from [the latest release](https://github.com/georgesak/Kodi-Trailer-Grabber/releases/latest).
+### Option A: Repository install (recommended — automatic updates)
+
+1. Kodi → Settings → **File manager** → **Add source** → enter `https://georgesak.github.io/kodi-trailer-grabber/` and name it `Trailer Grabber` (or download `repository.trailergrabber-1.0.0.zip` from [the latest release](https://github.com/georgesak/kodi-trailer-grabber/releases/latest)).
+2. Kodi → Add-ons → **Install from zip file** → select `Trailer Grabber` → install `repository.trailergrabber-1.0.0.zip`.
+3. Kodi → Add-ons → **Install from repository** → **Kodi Trailer Grabber Repository** → **Video add-ons** → **Trailer Grabber** → **Install**.
+4. Open the add-on's settings.
+
+Kodi will now update **Trailer Grabber** automatically whenever a new release is published.
+
+### Option B: Standalone zip install (manual updates)
+
+1. Download `plugin.video.trailergrabber-3.0.0.zip` from [the latest release](https://github.com/georgesak/kodi-trailer-grabber/releases/latest).
 2. Kodi → Add-ons → **Install from zip file** → pick the zip.
 3. Open the add-on's settings.
 
@@ -96,20 +107,24 @@ Context menu on movies:
 git clone https://github.com/georgesak/Kodi-Trailer-Grabber.git
 cd Kodi-Trailer-Grabber
 python3 -m unittest discover -s tests -v
-python3 build.py --clean
+python3 build.py --clean --repo
 ```
 
-On Windows you can also run `./build.bat` (or `pwsh ./build.ps1` on Linux/macOS/Windows). Both `build.py` and `build.ps1` validate `addon.xml`, syntax-check every Python module, package `README.md` and `LICENSE` alongside the add-on files under a single `<addon-id>/` top-level folder with forward slashes, and write `dist/plugin.video.trailergrabber-3.0.0.zip`.
+On Windows you can also run `./build.bat` (or `pwsh ./build.ps1` on Linux/macOS/Windows) to build the standalone plugin zip. `build.py --repo` validates `addon.xml`, syntax-checks every Python module, packages `README.md` and `LICENSE` alongside the add-on under a single `<addon-id>/` top-level folder with forward slashes, builds `dist/plugin.video.trailergrabber-3.0.0.zip` and `dist/repository.trailergrabber-1.0.0.zip`, and generates the GitHub Pages Kodi repository tree under `dist/gh-pages/`.
 
 ## Layout
 
 ```text
 .
-├── build.py                  cross-platform stdlib packager
+├── build.py                  cross-platform stdlib packager + Kodi repo builder
 ├── build.ps1 / build.bat     PowerShell packager and Windows wrapper
 ├── LICENSE                   MIT license
 ├── README.md
-├── .github/workflows/ci.yml  unit tests, zip build, and tagged releases
+├── .github/workflows/ci.yml  unit tests, zip build, tagged releases, Pages deploy
+├── repository/
+│   └── repository.trailergrabber/
+│       ├── addon.xml         Kodi repository definition (GitHub Pages feed)
+│       └── resources/icon.png
 ├── tests/                    stdlib unittest suite with Kodi stubs
 └── plugin.video.trailergrabber/
     ├── addon.py              router, list/search/local views, auto-fill, dialogs

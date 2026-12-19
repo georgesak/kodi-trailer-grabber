@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test-and-build:
@@ -19,14 +20,20 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Build add-on zip
-        run: python3 build.py --clean
+      - name: Build add-on and Kodi repository
+        run: python3 build.py --clean --repo
 
-      - name: Upload add-on artifact
+      - name: Upload add-on zips artifact
         uses: actions/upload-artifact@v4
         with:
           name: addon-zip
           path: dist/*.zip
+
+      - name: Upload GitHub Pages repository artifact
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/gh-pages
 
   release:
     needs: test-and-build
@@ -56,8 +63,26 @@ jobs:
           name: addon-zip
           path: dist
 
-      - name: Attach zip to GitHub Release
+      - name: Attach zips to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
           generate_release_notes: true
+
+  deploy-pages:
+    needs: test-and-build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Kodi Repository to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
