@@ -1,10 +1,16 @@
 # Build output. The installable zip is attached to the GitHub release rather
 # than committed, so the repo and the release cannot drift apart.
 dist/
+build/
+*.zip
 
 # Bytecode, including what the build's py_compile pass leaves behind.
 __pycache__/
 *.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
 
 # Editors and OS clutter
 .vscode/
@@ -12,3 +18,6 @@ __pycache__/
 *.swp
 Thumbs.db
 .DS_Store
+*.bak
+*.orig
+*~

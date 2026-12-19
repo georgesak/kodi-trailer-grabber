@@ -1,9 +1,12 @@
 """Download a YouTube trailer into the PreShow folder and keep it trimmed."""
 
+import copy
 import json
+import math
 import os
 import re
 import subprocess
+import time
 import traceback
 import urllib.parse
 
@@ -19,6 +22,10 @@ class DownloadError(Exception):
     pass
 
 
+class CancelledError(DownloadError):
+    pass
+
+
 def safe_name(text):
     """Filesystem-safe, remote-friendly filename fragment."""
     text = re.sub(r"[^\w\s.-]", "", text, flags=re.UNICODE).strip()
@@ -26,26 +33,117 @@ def safe_name(text):
     return text[:120] or "trailer"
 
 
+def format_movie_label(title, year):
+    """Human-readable 'Title (Year)' or 'Title' when year is empty."""
+    year = (year or "").strip()
+    return "%s (%s)" % (title, year) if year else title
+
+
+def trailer_stem(title, year):
+    """Filesystem-safe filename stem for a movie trailer."""
+    return safe_name(format_movie_label(title, year))
+
+
+def _is_trailer_filename(name):
+    lower = name.lower()
+    if lower.endswith(PART_EXTENSIONS):
+        return False
+    if ".norm_tmp" in lower:
+        return False
+    return lower.endswith(VIDEO_EXTENSIONS)
+
+
+def _iter_trailer_files(folder):
+    """Yield (filename, full_path) for valid trailer files in a local folder."""
+    if not folder or config.is_vfs_path(folder) or not os.path.isdir(folder):
+        return
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for name in names:
+        if not _is_trailer_filename(name):
+            continue
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            yield name, path
+
+
 def find_local_trailer(title, year):
     """Return the absolute path of the local trailer if it exists, else None."""
-    folder = config.trailer_dir()
-    if not folder or not os.path.isdir(folder):
-        return None
-    stem = safe_name("%s (%s)" % (title, year)).lower()
-    for name in os.listdir(folder):
-        lower = name.lower()
-        if lower.endswith(PART_EXTENSIONS):
-            continue
-        if lower.startswith(stem) and lower.endswith(VIDEO_EXTENSIONS):
-            path = os.path.join(folder, name)
-            if os.path.isfile(path):
-                return path
+    stem = trailer_stem(title, year).lower()
+    for name, path in _iter_trailer_files(config.trailer_dir()):
+        if os.path.splitext(name)[0].lower() == stem:
+            return path
     return None
 
 
 def already_have(title, year):
     """True if a trailer for this title/year is already in the folder."""
     return find_local_trailer(title, year) is not None
+
+
+def local_trailer_index(folder=None):
+    """Return {stem_lower: full_path} for all local trailers in a single scan."""
+    target = config.trailer_dir() if folder is None else folder
+    index = {}
+    for name, path in _iter_trailer_files(target):
+        stem = os.path.splitext(name)[0].lower()
+        index.setdefault(stem, path)
+    return index
+
+
+def list_local_trailers(folder=None):
+    """Return metadata dicts for all local trailers, sorted newest-first."""
+    target = config.trailer_dir() if folder is None else folder
+    items = []
+    for name, path in _iter_trailer_files(target):
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        items.append(
+            {
+                "name": name,
+                "stem": os.path.splitext(name)[0],
+                "path": path,
+                "size": st.st_size,
+                "mtime": st.st_mtime,
+            }
+        )
+    items.sort(key=lambda entry: (entry["mtime"], entry["name"]), reverse=True)
+    return items
+
+
+def resolve_local_trailer_name(filename):
+    """Resolve a basename inside trailer_dir to a valid trailer file path, or None."""
+    if not filename:
+        return None
+    base = os.path.basename(filename)
+    if base != filename or not _is_trailer_filename(base):
+        return None
+    folder = config.trailer_dir()
+    if not folder or config.is_vfs_path(folder) or not os.path.isdir(folder):
+        return None
+    path = os.path.join(folder, base)
+    return path if os.path.isfile(path) else None
+
+
+def delete_local_file(filename):
+    """Delete a specific trailer basename inside trailer_dir. Returns True if deleted."""
+    path = resolve_local_trailer_name(filename)
+    if not path:
+        return False
+    try:
+        os.remove(path)
+        xbmc.log("[trailergrabber] deleted %s" % path, xbmc.LOGINFO)
+        return True
+    except OSError as exc:
+        xbmc.log(
+            "[trailergrabber] could not delete %s: %s" % (path, exc),
+            xbmc.LOGWARNING,
+        )
+        return False
 
 
 def delete_local_trailer(title, year):
@@ -100,7 +198,7 @@ def _client_args(have_ffmpeg):
     """
     if have_ffmpeg:
         return {"youtube": {"player_client": ["default", "android"]}}
-    return {"youtube": {"player_client": ["android"]}}
+    return {"youtube": {"player_client": ["android", "default"]}}
 
 
 def _base_options(ffmpeg_dir, max_height):
@@ -111,7 +209,7 @@ def _base_options(ffmpeg_dir, max_height):
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
-        "nocheckcertificate": True,
+        "nocheckcertificate": config.allow_insecure_ssl(),
         "retries": 3,
         "socket_timeout": 20,
         "postprocessors": [],
@@ -131,29 +229,47 @@ def _selected_height(info):
     return max((part.get("height") or 0) for part in parts)
 
 
-def probe(youtube_key):
+def probe_info(youtube_key):
     """Ask what we would get for this video without downloading it.
 
-    Returns (height, error). height is 0 when the video cannot be used at
-    all, with error holding YouTube's reason. Deliberately runs the same
-    options as download(), so a video that probes at 1080p downloads at
-    1080p.
+    Returns (height, raw_info, error). `raw_info` can be passed to
+    `download(..., pre_extracted_info=raw_info)` to avoid a second YouTube
+    extraction round-trip.
     """
     kodi_compat.apply()
 
     yt_dlp = ytdlp_loader.load()
     if yt_dlp is None:
-        return 0, "yt-dlp is not installed"
+        return 0, None, "yt-dlp is not installed"
 
     options = _base_options(ffmpeg_loader.find(), config.max_height())
     url = "https://www.youtube.com/watch?v=%s" % youtube_key
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=False)
+            try:
+                raw_info = ydl.extract_info(
+                    url, download=False, process=False
+                )
+            except TypeError:
+                info = ydl.extract_info(url, download=False)
+                return _selected_height(info), info, ""
+            if hasattr(ydl, "process_ie_result") and raw_info is not None:
+                processed = ydl.process_ie_result(
+                    copy.deepcopy(raw_info), download=False
+                )
+                return _selected_height(processed), raw_info, ""
+            return _selected_height(raw_info), raw_info, ""
     except Exception as exc:  # noqa: BLE001 - any failure means unusable
-        return 0, str(exc)
+        return 0, None, str(exc)
 
-    return _selected_height(info), ""
+
+def probe(youtube_key):
+    """Ask what we would get for this video without downloading it.
+
+    Returns (height, error).
+    """
+    height, _info, error = probe_info(youtube_key)
+    return height, error
 
 
 def get_stream_url(youtube_key):
@@ -167,16 +283,22 @@ def get_stream_url(youtube_key):
     if yt_dlp is None:
         return None, "yt-dlp is not installed"
 
+    max_h = config.max_height()
     options = {
-        "format": "best[vcodec!=none][acodec!=none]/best",
+        "format": (
+            "best[vcodec^=avc1][acodec!=none][height<=%(h)d]/"
+            "best[vcodec!=none][acodec!=none][height<=%(h)d]/"
+            "best[vcodec!=none][acodec!=none]/"
+            "best" % {"h": max_h}
+        ),
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
-        "nocheckcertificate": True,
+        "nocheckcertificate": config.allow_insecure_ssl(),
         "retries": 2,
         "socket_timeout": 15,
         "extractor_args": {
-            "youtube": {"player_client": ["android", "default"]}
+            "youtube": {"player_client": ["default", "android"]}
         },
     }
     url = "https://www.youtube.com/watch?v=%s" % youtube_key
@@ -191,14 +313,20 @@ def get_stream_url(youtube_key):
 
     stream_url = info.get("url")
     if not stream_url:
-        for fmt in info.get("formats", []):
+        fallback_url = None
+        for fmt in reversed(info.get("formats") or []):
             if (
                 fmt.get("vcodec") != "none"
                 and fmt.get("acodec") != "none"
                 and fmt.get("url")
             ):
-                stream_url = fmt["url"]
-                break
+                if (fmt.get("height") or 0) <= max_h:
+                    stream_url = fmt["url"]
+                    break
+                if fallback_url is None:
+                    fallback_url = fmt["url"]
+        if not stream_url:
+            stream_url = fallback_url
 
     if not stream_url:
         return None, "No playable stream URL found"
@@ -210,7 +338,68 @@ def get_stream_url(youtube_key):
     return stream_url, ""
 
 
-def download(youtube_key, title, year, progress_cb=None):
+def _remove_stale_siblings(folder, stem, keep_path):
+    """Remove pre-existing trailer files with the same stem and another extension."""
+    keep_norm = os.path.normcase(os.path.abspath(keep_path))
+    stem_lower = stem.lower()
+    for name, candidate in _iter_trailer_files(folder):
+        if os.path.splitext(name)[0].lower() != stem_lower:
+            continue
+        if os.path.normcase(os.path.abspath(candidate)) == keep_norm:
+            continue
+        try:
+            os.remove(candidate)
+            xbmc.log(
+                "[trailergrabber] removed superseded trailer %s" % candidate,
+                xbmc.LOGINFO,
+            )
+        except OSError as exc:
+            xbmc.log(
+                "[trailergrabber] could not remove %s: %s" % (candidate, exc),
+                xbmc.LOGWARNING,
+            )
+
+
+def _cleanup_partial_files(folder, stem):
+    """Remove leftover partial/temp files created for `stem` after cancellation."""
+    if not folder or config.is_vfs_path(folder) or not os.path.isdir(folder):
+        return
+    prefix = stem.lower() + "."
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    for name in names:
+        lower = name.lower()
+        if not lower.startswith(prefix):
+            continue
+        is_partial = (
+            lower.endswith(PART_EXTENSIONS)
+            or ".norm_tmp" in lower
+            or re.search(r"\.f\d+\.[a-z0-9]+$", lower) is not None
+        )
+        if not is_partial:
+            continue
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            try:
+                os.remove(path)
+                xbmc.log(
+                    "[trailergrabber] cleaned partial file %s" % path,
+                    xbmc.LOGINFO,
+                )
+            except OSError:
+                pass
+
+
+def download(
+    youtube_key,
+    title,
+    year,
+    progress_cb=None,
+    cancel_cb=None,
+    pre_extracted_info=None,
+):
     """Fetch one trailer. Returns the path to the downloaded file."""
     # Must happen before yt-dlp is imported and used: it parses YouTube's
     # upload date through datetime.strptime, which Kodi leaves broken.
@@ -226,17 +415,25 @@ def download(youtube_key, title, year, progress_cb=None):
     folder = config.trailer_dir()
     if not folder:
         raise DownloadError("No trailer folder set in the add-on settings.")
+    if config.is_vfs_path(folder):
+        scheme = folder.split("://", 1)[0]
+        raise DownloadError(
+            "Trailer folder must be a local or OS-mounted path (not %s://)."
+            % scheme
+        )
     if not os.path.isdir(folder):
         try:
             os.makedirs(folder)
         except OSError as exc:
             raise DownloadError("Cannot create %s: %s" % (folder, exc))
 
-    stem = safe_name("%s (%s)" % (title, year))
+    stem = trailer_stem(title, year)
     outtmpl = os.path.join(folder, stem + ".%(ext)s")
     produced = []
 
     def hook(status):
+        if cancel_cb and cancel_cb():
+            raise CancelledError("Cancelled")
         if status.get("status") == "downloading" and progress_cb:
             total = status.get("total_bytes") or status.get(
                 "total_bytes_estimate"
@@ -251,14 +448,48 @@ def download(youtube_key, title, year, progress_cb=None):
 
     options = _base_options(ffmpeg_loader.find(), config.max_height())
     options["outtmpl"] = outtmpl
+    options["overwrites"] = True
     options["progress_hooks"] = [hook]
 
     url = "https://www.youtube.com/watch?v=%s" % youtube_key
     info = None
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=True)
+            if pre_extracted_info is not None and hasattr(
+                ydl, "process_ie_result"
+            ):
+                try:
+                    info = ydl.process_ie_result(
+                        copy.deepcopy(pre_extracted_info), download=True
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    if (
+                        isinstance(exc, CancelledError)
+                        or str(exc) == "Cancelled"
+                        or bool(cancel_cb and cancel_cb())
+                    ):
+                        raise
+                    xbmc.log(
+                        "[trailergrabber] cached info download failed (%s); "
+                        "retrying full extract" % exc,
+                        xbmc.LOGINFO,
+                    )
+                    info = ydl.extract_info(url, download=True)
+            else:
+                info = ydl.extract_info(url, download=True)
     except Exception as exc:  # yt-dlp raises a wide range of its own errors
+        is_cancelled = (
+            isinstance(exc, CancelledError)
+            or str(exc) == "Cancelled"
+            or bool(cancel_cb and cancel_cb())
+        )
+        if is_cancelled:
+            _cleanup_partial_files(folder, stem)
+            xbmc.log(
+                "[trailergrabber] download cancelled for %s" % url,
+                xbmc.LOGINFO,
+            )
+            raise CancelledError("Cancelled")
         # str(exc) alone is often useless ("'NoneType' object is not
         # callable"); the traceback is what identifies the caller.
         xbmc.log(
@@ -279,18 +510,26 @@ def download(youtube_key, title, year, progress_cb=None):
         path = produced[0]
     if not path or not os.path.isfile(path):
         raise DownloadError("yt-dlp finished but produced no file")
+    _remove_stale_siblings(folder, stem, keep_path=path)
     xbmc.log("[trailergrabber] downloaded %s" % path, xbmc.LOGINFO)
 
     if config.normalize_audio() and ffmpeg_loader.installed():
         if progress_cb:
             progress_cb(100, "Normalizing audio...")
-        ok, err = normalize_audio(path)
+        ok, err = normalize_audio(path, cancel_cb=cancel_cb)
         if not ok:
-            xbmc.log(
-                "[trailergrabber] audio normalization skipped/failed on %s: %s"
-                % (path, err),
-                xbmc.LOGWARNING,
-            )
+            if err == "Cancelled":
+                xbmc.log(
+                    "[trailergrabber] audio normalization cancelled on %s"
+                    % path,
+                    xbmc.LOGINFO,
+                )
+            else:
+                xbmc.log(
+                    "[trailergrabber] audio normalization skipped/failed on %s: %s"
+                    % (path, err),
+                    xbmc.LOGWARNING,
+                )
 
     return path
 
@@ -298,20 +537,10 @@ def download(youtube_key, title, year, progress_cb=None):
 def prune(cap=None):
     """Keep only the newest `cap` trailers. Returns the number deleted."""
     folder = config.trailer_dir()
-    if not folder or not os.path.isdir(folder):
-        return 0
     cap = cap or config.trailer_cap()
 
     entries = []
-    for name in os.listdir(folder):
-        path = os.path.join(folder, name)
-        if not os.path.isfile(path):
-            continue
-        lower = name.lower()
-        if lower.endswith(PART_EXTENSIONS):
-            continue
-        if not lower.endswith(VIDEO_EXTENSIONS):
-            continue
+    for _name, path in _iter_trailer_files(folder):
         try:
             entries.append((os.path.getmtime(path), path))
         except OSError:
@@ -336,14 +565,7 @@ def prune(cap=None):
 
 
 def count_trailers():
-    folder = config.trailer_dir()
-    if not folder or not os.path.isdir(folder):
-        return 0
-    return sum(
-        1
-        for name in os.listdir(folder)
-        if name.lower().endswith(VIDEO_EXTENSIONS)
-    )
+    return sum(1 for _ in _iter_trailer_files(config.trailer_dir()))
 
 
 def _subprocess_kwargs():
@@ -356,8 +578,48 @@ def _subprocess_kwargs():
     return kwargs
 
 
+def _finite_float(value):
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
+def _run_ffmpeg(cmd, timeout, cancel_cb=None):
+    """Run ffmpeg via Popen, polling for cancellation and enforcing timeout."""
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        **_subprocess_kwargs()
+    )
+    deadline = time.monotonic() + timeout
+    while True:
+        if cancel_cb and cancel_cb():
+            proc.kill()
+            proc.communicate()
+            raise CancelledError("Cancelled")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            proc.kill()
+            proc.communicate()
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        try:
+            stdout, stderr = proc.communicate(timeout=min(0.25, remaining))
+            return proc.returncode, stdout, stderr
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def normalize_audio(
-    path, target_i=-16.0, target_tp=-1.5, target_lra=11.0, progress_cb=None
+    path,
+    target_i=-16.0,
+    target_tp=-1.5,
+    target_lra=11.0,
+    progress_cb=None,
+    cancel_cb=None,
 ):
     """Normalize audio loudness on a video file using ffmpeg EBU R128 (loudnorm).
 
@@ -367,13 +629,15 @@ def normalize_audio(
 
     Returns (ok, message).
     """
+    if cancel_cb and cancel_cb():
+        return False, "Cancelled"
     ffmpeg_bin = ffmpeg_loader.binary()
     if not ffmpeg_bin:
         return False, "ffmpeg binary not found"
     if not os.path.isfile(path):
         return False, "File not found: %s" % path
 
-    extra_kwargs = _subprocess_kwargs()
+    orig_stat = os.stat(path)
     devnull = "NUL" if os.name == "nt" else "/dev/null"
 
     # Pass 1: measure audio loudness parameters without video decoding
@@ -398,48 +662,79 @@ def normalize_audio(
     ]
 
     try:
-        proc1 = subprocess.run(
-            cmd_pass1,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=90,
-            **extra_kwargs
+        _rc1, _out1, err1 = _run_ffmpeg(
+            cmd_pass1, timeout=90, cancel_cb=cancel_cb
         )
         match = re.search(
-            r"\{[^{}]*\"input_i\"[^{}]*\}", proc1.stderr, re.DOTALL
+            r"\{[^{}]*\"input_i\"[^{}]*\}", err1 or "", re.DOTALL
         )
         if match:
             stats = json.loads(match.group(0))
-            filter_arg = (
-                "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f"
-                ":measured_I=%s"
-                ":measured_TP=%s"
-                ":measured_LRA=%s"
-                ":measured_thresh=%s"
-                ":offset=%s"
-                ":linear=true"
-                % (
-                    target_i,
-                    target_tp,
-                    target_lra,
-                    stats.get("input_i", "-24.0"),
-                    stats.get("input_tp", "-2.0"),
-                    stats.get("input_lra", "11.0"),
-                    stats.get("input_thresh", "-34.0"),
-                    stats.get("target_offset", "0.0"),
+            raw_input_i = str(stats.get("input_i", "")).strip().lower()
+            if raw_input_i == "-inf":
+                xbmc.log(
+                    "[trailergrabber] skipping normalization on silent audio: %s"
+                    % path,
+                    xbmc.LOGINFO,
                 )
-            )
-            xbmc.log(
-                "[trailergrabber] ffmpeg loudnorm two-pass stats: %s" % stats,
-                xbmc.LOGINFO,
-            )
+                return True, "Skipped silent audio"
+            in_i = _finite_float(stats.get("input_i"))
+            in_tp = _finite_float(stats.get("input_tp"))
+            in_lra = _finite_float(stats.get("input_lra"))
+            in_thresh = _finite_float(stats.get("input_thresh"))
+            offset = _finite_float(stats.get("target_offset"))
+            if None not in (in_i, in_tp, in_lra, in_thresh, offset):
+                if abs(in_i - target_i) <= 0.5 and in_tp <= target_tp + 0.2:
+                    xbmc.log(
+                        "[trailergrabber] audio already normalized "
+                        "(I=%.1f LUFS, TP=%.1f dBTP) for %s"
+                        % (in_i, in_tp, path),
+                        xbmc.LOGINFO,
+                    )
+                    return True, "Already normalized"
+                filter_arg = (
+                    "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f"
+                    ":measured_I=%.2f"
+                    ":measured_TP=%.2f"
+                    ":measured_LRA=%.2f"
+                    ":measured_thresh=%.2f"
+                    ":offset=%.2f"
+                    ":linear=true"
+                    % (
+                        target_i,
+                        target_tp,
+                        target_lra,
+                        in_i,
+                        in_tp,
+                        in_lra,
+                        in_thresh,
+                        offset,
+                    )
+                )
+                xbmc.log(
+                    "[trailergrabber] ffmpeg loudnorm two-pass stats: %s"
+                    % stats,
+                    xbmc.LOGINFO,
+                )
+            else:
+                xbmc.log(
+                    "[trailergrabber] ffmpeg loudnorm pass 1 had non-finite "
+                    "measurements; using single-pass fallback",
+                    xbmc.LOGINFO,
+                )
         else:
             xbmc.log(
                 "[trailergrabber] ffmpeg loudnorm pass 1 JSON not found; "
                 "using single-pass fallback",
                 xbmc.LOGINFO,
             )
+    except CancelledError:
+        xbmc.log(
+            "[trailergrabber] audio normalization cancelled during pass 1: %s"
+            % path,
+            xbmc.LOGINFO,
+        )
+        return False, "Cancelled"
     except Exception as exc:
         xbmc.log(
             "[trailergrabber] ffmpeg pass 1 analysis error (%s); "
@@ -447,9 +742,13 @@ def normalize_audio(
             xbmc.LOGWARNING,
         )
 
+    if cancel_cb and cancel_cb():
+        return False, "Cancelled"
+
     folder, fname = os.path.split(path)
     root, ext = os.path.splitext(fname)
     tmp_path = os.path.join(folder, "%s.norm_tmp%s" % (root, ext))
+    audio_codec = "libopus" if ext.lower() == ".webm" else "aac"
 
     cmd_pass2 = [
         ffmpeg_bin,
@@ -461,8 +760,10 @@ def normalize_audio(
         "copy",
         "-af",
         filter_arg,
+        "-ar",
+        "48000",
         "-c:a",
-        "aac",
+        audio_codec,
         "-b:a",
         "192k",
     ]
@@ -471,16 +772,11 @@ def normalize_audio(
     cmd_pass2.append(tmp_path)
 
     try:
-        proc2 = subprocess.run(
-            cmd_pass2,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=180,
-            **extra_kwargs
+        rc2, _out2, err2 = _run_ffmpeg(
+            cmd_pass2, timeout=180, cancel_cb=cancel_cb
         )
-        if proc2.returncode != 0:
-            err = proc2.stderr or "ffmpeg exited with code %d" % proc2.returncode
+        if rc2 != 0:
+            err = err2 or "ffmpeg exited with code %d" % rc2
             xbmc.log(
                 "[trailergrabber] ffmpeg normalization failed: %s" % err,
                 xbmc.LOGERROR,
@@ -500,10 +796,25 @@ def normalize_audio(
                     pass
             return False, "ffmpeg produced empty output"
 
-        # Atomically replace original file
+        # Atomically replace original file and preserve mtime for FIFO pruning
         os.replace(tmp_path, path)
+        try:
+            os.utime(path, (orig_stat.st_atime, orig_stat.st_mtime))
+        except OSError:
+            pass
         xbmc.log("[trailergrabber] audio normalized for %s" % path, xbmc.LOGINFO)
         return True, ""
+    except CancelledError:
+        if os.path.isfile(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        xbmc.log(
+            "[trailergrabber] audio normalization cancelled: %s" % path,
+            xbmc.LOGINFO,
+        )
+        return False, "Cancelled"
     except Exception as exc:
         if os.path.isfile(tmp_path):
             try:
@@ -517,41 +828,40 @@ def normalize_audio(
         return False, str(exc)
 
 
-def normalize_all(progress_cb=None):
+def normalize_all(progress_cb=None, cancel_cb=None):
     """Normalize audio on all trailers in the trailer folder.
 
     Returns (success_count, fail_count).
     """
     folder = config.trailer_dir()
-    if not folder or not os.path.isdir(folder):
-        return 0, 0
     if not ffmpeg_loader.installed():
         return 0, 0
 
-    files = [
-        os.path.join(folder, name)
-        for name in os.listdir(folder)
-        if name.lower().endswith(VIDEO_EXTENSIONS)
-        and not name.lower().endswith(PART_EXTENSIONS)
-        and ".norm_tmp" not in name.lower()
-    ]
+    files = [path for _name, path in _iter_trailer_files(folder)]
     if not files:
         return 0, 0
 
     success = 0
     failed = 0
+    cancelled = False
     total = len(files)
     for idx, fpath in enumerate(files):
+        if cancel_cb and cancel_cb():
+            cancelled = True
+            break
         if progress_cb:
             pct = int((idx / total) * 100)
             progress_cb(pct, os.path.basename(fpath))
-        ok, _ = normalize_audio(fpath)
+        ok, err = normalize_audio(fpath, cancel_cb=cancel_cb)
+        if not ok and err == "Cancelled":
+            cancelled = True
+            break
         if ok:
             success += 1
         else:
             failed += 1
 
-    if progress_cb:
+    if progress_cb and not cancelled:
         progress_cb(100, "Done")
 
     return success, failed

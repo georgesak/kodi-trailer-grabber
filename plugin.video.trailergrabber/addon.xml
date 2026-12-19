@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="plugin.video.trailergrabber"
        name="Trailer Grabber"
-       version="2.0.0"
+       version="3.0.0"
        provider-name="Georges Khalil">
 
   <requires>
-    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="xbmc.python" version="3.0.1"/>
     <!-- Optional: if script.module.yt-dlp is available in one of your repos it
          will be used. If not, the add-on can fetch yt-dlp into its own profile
          directory (Settings > Maintenance > Install / update yt-dlp). -->
@@ -17,10 +17,20 @@
   </extension>
 
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">Browse TMDb and download trailers for PreShow</summary>
-    <description lang="en_GB">Lists popular movies from TMDb with genre and certification filters, and downloads the selected trailers straight into your PreShow Experience trailer folder. Keeps the folder trimmed to a fixed number of trailers, oldest first.</description>
+    <summary lang="en_GB">Browse or search TMDb and download normalized trailers for PreShow</summary>
+    <description lang="en_GB">Browses and searches TMDb movies with theatrical window, genre, and MPAA certification filters, and downloads or auto-fills trailers into your PreShow Experience folder with EBU R128 audio normalization and FIFO folder pruning.</description>
     <platform>all</platform>
     <license>MIT</license>
+    <website>https://github.com/georgesak/Kodi-Trailer-Grabber</website>
+    <source>https://github.com/georgesak/Kodi-Trailer-Grabber</source>
+    <news>v3.0.0
+- Added TMDb movie search, Local Trailers browser, and Auto-fill batch downloader
+- Added HD preview streaming with multi-candidate fallback and movie artwork
+- Single-pass YouTube extraction reuse and single-scan directory rendering
+- Hardened ffmpeg loudnorm (48 kHz output, silent/normalized detection, preserved FIFO timestamps, WebM Opus support)
+- Atomic SHA-256-verified yt-dlp and cross-platform ffmpeg (Linux/Windows) installers with responsive cancellation
+- Fixed router dispatch, re-download replacement, MPAA/unrated TMDb filtering, and timezone-aware strptime
+- Minimum Kodi version updated to Kodi 20 (Nexus)</news>
     <assets>
       <icon>resources/icon.png</icon>
       <fanart>resources/fanart.jpg</fanart>

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build add-on zip
+        run: python3 build.py --clean
+
+      - name: Upload add-on artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: addon-zip
+          path: dist/*.zip
+
+  release:
+    needs: test-and-build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify tag matches addon.xml version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 -c '
+          import os, xml.etree.ElementTree as ET
+          ver = ET.parse("plugin.video.trailergrabber/addon.xml").getroot().attrib["version"]
+          expected = "v" + ver
+          tag = os.environ["TAG"]
+          assert tag == expected, f"Tag {tag} does not match addon.xml version {expected}"
+          print("Tag verified:", tag)
+          '
+
+      - name: Download add-on artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: addon-zip
+          path: dist
+
+      - name: Attach zip to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

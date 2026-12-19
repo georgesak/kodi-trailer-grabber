@@ -9,6 +9,8 @@ import xbmcgui
 from . import config
 from .tmdb import Tmdb, TmdbError
 
+tr = config.tr
+
 CACHE_TTL = 30 * 24 * 60 * 60  # 30 days - TMDb's genre list barely moves
 
 
@@ -64,17 +66,17 @@ def choose_excluded():
     dialog = xbmcgui.Dialog()
 
     if not config.api_key():
-        dialog.ok(config.ADDON_NAME, "Set your TMDb API key first.")
+        dialog.ok(config.ADDON_NAME, tr(32110, "Set your TMDb API key first."))
         return
 
     try:
         genres = get_genres(force_refresh=True)
     except TmdbError as exc:
-        dialog.ok(config.ADDON_NAME, "Could not load genres.\n%s" % exc)
+        dialog.ok(config.ADDON_NAME, tr(32111, "Could not load genres.\n%s") % exc)
         return
 
     if not genres:
-        dialog.ok(config.ADDON_NAME, "TMDb returned no genres.")
+        dialog.ok(config.ADDON_NAME, tr(32112, "TMDb returned no genres."))
         return
 
     labels = [g["name"] for g in genres]
@@ -82,7 +84,7 @@ def choose_excluded():
     preselect = [i for i, g in enumerate(genres) if g["id"] in current]
 
     chosen = dialog.multiselect(
-        "Exclude these genres", labels, preselect=preselect
+        tr(32113, "Exclude these genres"), labels, preselect=preselect
     )
     if chosen is None:  # cancelled
         return
@@ -91,13 +93,13 @@ def choose_excluded():
     config.set_("excluded_genres", ",".join(str(i) for i in ids))
     config.set_(
         "excluded_genres_label",
-        ", ".join(genres[i]["name"] for i in chosen) or "None",
+        ", ".join(genres[i]["name"] for i in chosen) or tr(32114, "None"),
     )
 
 
 def clear_excluded():
     config.set_("excluded_genres", "")
-    config.set_("excluded_genres_label", "None")
+    config.set_("excluded_genres_label", tr(32114, "None"))
     if os.path.isfile(config.GENRE_CACHE):
         try:
             os.remove(config.GENRE_CACHE)

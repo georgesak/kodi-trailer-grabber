@@ -34,7 +34,18 @@ class _PatchedDatetime(_real_datetime):
     def strptime(cls, date_string, format):
         # time.strptime raises ValueError on a mismatch just as
         # datetime.strptime does, which is what callers expect to catch.
-        return cls(*(time.strptime(date_string, format)[0:6]))
+        parsed = time.strptime(date_string, format)
+        tz = None
+        gmtoff = getattr(parsed, "tm_gmtoff", None)
+        if gmtoff is not None:
+            delta = datetime.timedelta(seconds=gmtoff)
+            zone = getattr(parsed, "tm_zone", None)
+            tz = (
+                datetime.timezone(delta, zone)
+                if zone
+                else datetime.timezone(delta)
+            )
+        return cls(*parsed[0:6], 0, tz)
 
 
 def apply():

@@ -92,6 +92,7 @@
              edit control. It is rewritten whenever genres are chosen. -->
         <setting id="excluded_genres_label" type="string" label="32031">
           <level>0</level>
+          <enable>false</enable>
           <default>None</default>
           <constraints>
             <allowempty>true</allowempty>
@@ -215,6 +216,13 @@
             <close>false</close>
           </control>
         </setting>
+        <setting id="autofill_now" type="action" label="32102" help="32103">
+          <level>0</level>
+          <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=autofill)</data>
+          <control type="button" format="action">
+            <close>false</close>
+          </control>
+        </setting>
         <setting id="prune_now" type="action" label="32055" help="32056">
           <level>0</level>
           <data>RunPlugin(plugin://plugin.video.trailergrabber/?action=prune)</data>
@@ -228,6 +236,13 @@
           <control type="button" format="action">
             <close>false</close>
           </control>
+        </setting>
+      </group>
+      <group id="2" label="32099">
+        <setting id="allow_insecure_ssl" type="boolean" label="32100" help="32101">
+          <level>2</level>
+          <default>false</default>
+          <control type="toggle"/>
         </setting>
       </group>
     </category>

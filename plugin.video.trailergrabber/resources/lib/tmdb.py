@@ -6,6 +6,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .http_util import USER_AGENT
+
 API_ROOT = "https://api.themoviedb.org/3"
 IMAGE_ROOT = "https://image.tmdb.org/t/p"
 
@@ -17,6 +19,19 @@ FANART_SIZE = "w1280"
 US_CERTIFICATIONS = ["G", "PG", "PG-13", "R", "NC-17"]
 
 TIMEOUT = 15
+
+
+def _wait_backoff(seconds):
+    """Wait `seconds`, returning True if Kodi requested an abort."""
+    try:
+        import xbmc
+        monitor_cls = getattr(xbmc, "Monitor", None)
+        if monitor_cls is not None:
+            return bool(monitor_cls().waitForAbort(seconds))
+    except ImportError:
+        pass
+    time.sleep(seconds)
+    return False
 
 
 class TmdbError(Exception):
@@ -44,21 +59,40 @@ class Tmdb:
         for attempt in range(3):
             try:
                 req = urllib.request.Request(
-                    url, headers={"Accept": "application/json"}
+                    url,
+                    headers={
+                        "Accept": "application/json",
+                        "User-Agent": USER_AGENT,
+                    },
                 )
                 with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
                     return json.loads(resp.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 if exc.code == 429:  # rate limited, back off and retry
-                    time.sleep(1 + attempt)
                     last_error = exc
+                    if attempt < 2:
+                        delay = 1 + attempt
+                        headers = getattr(exc, "headers", None)
+                        retry_after = (
+                            headers.get("Retry-After")
+                            if headers is not None
+                            else None
+                        )
+                        if retry_after is not None:
+                            try:
+                                delay = max(1, min(10, int(retry_after)))
+                            except (TypeError, ValueError):
+                                pass
+                        if _wait_backoff(delay):
+                            raise TmdbError("Request aborted")
                     continue
                 if exc.code == 401:
                     raise TmdbError("TMDb rejected the API key (401)")
                 raise TmdbError("TMDb HTTP error %s" % exc.code)
             except urllib.error.URLError as exc:
                 last_error = exc
-                time.sleep(1 + attempt)
+                if attempt < 2 and _wait_backoff(1 + attempt):
+                    raise TmdbError("Request aborted")
             except (ValueError, OSError) as exc:
                 last_error = exc
                 break
@@ -102,17 +136,39 @@ class Tmdb:
         if without_genres:
             params["without_genres"] = ",".join(str(g) for g in without_genres)
         if max_certification:
-            params["certification_country"] = target_region
+            is_mpaa = max_certification in US_CERTIFICATIONS
+            params["certification_country"] = (
+                "US" if is_mpaa else target_region
+            )
             if allow_unrated:
-                if max_certification in US_CERTIFICATIONS:
-                    idx = US_CERTIFICATIONS.index(max_certification)
-                    allowed = US_CERTIFICATIONS[:idx + 1] + ["NR"]
-                    params["certification"] = "|".join(allowed)
-                else:
-                    params["certification"] = "%s|NR" % max_certification
-            else:
+                # TMDb assigns order=0 to unrated/empty-certification entries,
+                # so certification.lte alone includes rated <= max AND unrated
+                # upcoming releases.
                 params["certification.lte"] = max_certification
+            else:
+                if is_mpaa:
+                    idx = US_CERTIFICATIONS.index(max_certification)
+                    params["certification"] = "|".join(
+                        US_CERTIFICATIONS[: idx + 1]
+                    )
+                else:
+                    params["certification"] = max_certification
         return self._get("/discover/movie", **params)
+
+    def search(self, query, page=1, include_adult=False, region=None):
+        """Search movies by title via /search/movie."""
+        query = (query or "").strip()
+        if not query:
+            return {"results": [], "total_pages": 1}
+        params = {
+            "query": query,
+            "page": page,
+            "include_adult": "true" if include_adult else "false",
+        }
+        target_region = region or self.region
+        if target_region:
+            params["region"] = target_region
+        return self._get("/search/movie", **params)
 
     def videos(self, movie_id):
         return self._get("/movie/%s/videos" % movie_id).get("results", [])

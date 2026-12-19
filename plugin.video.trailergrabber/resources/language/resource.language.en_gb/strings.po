@@ -297,3 +297,435 @@ msgstr ""
 msgctxt "#32098"
 msgid "Context menu"
 msgstr ""
+
+msgctxt "#32099"
+msgid "Troubleshooting"
+msgstr ""
+
+msgctxt "#32100"
+msgid "Skip SSL certificate verification"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Disable HTTPS certificate checks in yt-dlp. Only enable if downloads fail with SSL errors."
+msgstr ""
+
+msgctxt "#32102"
+msgid "Auto-fill trailer folder"
+msgstr ""
+
+msgctxt "#32103"
+msgid "Download top missing trailers matching your filters up to the folder cap."
+msgstr ""
+
+msgctxt "#32110"
+msgid "Set your TMDb API key first."
+msgstr ""
+
+msgctxt "#32111"
+msgid "Could not load genres.\n%s"
+msgstr ""
+
+msgctxt "#32112"
+msgid "TMDb returned no genres."
+msgstr ""
+
+msgctxt "#32113"
+msgid "Exclude these genres"
+msgstr ""
+
+msgctxt "#32114"
+msgid "None"
+msgstr ""
+
+msgctxt "#32115"
+msgid "Open add-on settings"
+msgstr ""
+
+msgctxt "#32116"
+msgid "No TMDb API key set"
+msgstr ""
+
+msgctxt "#32117"
+msgid "No trailer folder set"
+msgstr ""
+
+msgctxt "#32118"
+msgid "Trailer folder must be a local/OS-mounted path (not %s://)"
+msgstr ""
+
+msgctxt "#32119"
+msgid "TMDb error: %s"
+msgstr ""
+
+msgctxt "#32120"
+msgid "In Theatres"
+msgstr ""
+
+msgctxt "#32121"
+msgid "Upcoming"
+msgstr ""
+
+msgctxt "#32122"
+msgid "In Theatres & Upcoming"
+msgstr ""
+
+msgctxt "#32123"
+msgid "%s - page %s/%s"
+msgstr ""
+
+msgctxt "#32124"
+msgid "Search movies..."
+msgstr ""
+
+msgctxt "#32125"
+msgid "Local trailers (%d/%d)"
+msgstr ""
+
+msgctxt "#32126"
+msgid "Next page >>"
+msgstr ""
+
+msgctxt "#32127"
+msgid "Local Trailers (%d/%d)"
+msgstr ""
+
+msgctxt "#32128"
+msgid "[I]No local trailers in folder[/I]"
+msgstr ""
+
+msgctxt "#32129"
+msgid "File: %s\nSize: %.1f MB\nModified: %s\nQueue position: %d of %d (oldest pruned first)"
+msgstr ""
+
+msgctxt "#32130"
+msgid "Play trailer"
+msgstr ""
+
+msgctxt "#32131"
+msgid "Delete local trailer"
+msgstr ""
+
+msgctxt "#32132"
+msgid "Search movies"
+msgstr ""
+
+msgctxt "#32133"
+msgid "Search: %s - page %s/%s"
+msgstr ""
+
+msgctxt "#32134"
+msgid "[I]No movies found for '%s'[/I]"
+msgstr ""
+
+msgctxt "#32135"
+msgid "Play trailer (local)"
+msgstr ""
+
+msgctxt "#32136"
+msgid "Re-download trailer"
+msgstr ""
+
+msgctxt "#32137"
+msgid "Choose trailer..."
+msgstr ""
+
+msgctxt "#32138"
+msgid "Details / certification"
+msgstr ""
+
+msgctxt "#32139"
+msgid "Unknown"
+msgstr ""
+
+msgctxt "#32140"
+msgid "Genre"
+msgstr ""
+
+msgctxt "#32141"
+msgid "Genres"
+msgstr ""
+
+msgctxt "#32142"
+msgid "Finding a trailer for %s"
+msgstr ""
+
+msgctxt "#32143"
+msgid "Checking %s"
+msgstr ""
+
+msgctxt "#32144"
+msgid "selected trailer"
+msgstr ""
+
+msgctxt "#32145"
+msgid "Selected trailer is unavailable.\n%s"
+msgstr ""
+
+msgctxt "#32146"
+msgid "unavailable"
+msgstr ""
+
+msgctxt "#32147"
+msgid "trailer"
+msgstr ""
+
+msgctxt "#32148"
+msgid "No YouTube trailer listed for %s"
+msgstr ""
+
+msgctxt "#32149"
+msgid "No usable trailer for %s.\n%s"
+msgstr ""
+
+msgctxt "#32150"
+msgid "Download failed.\n%s"
+msgstr ""
+
+msgctxt "#32151"
+msgid "Saved %s"
+msgstr ""
+
+msgctxt "#32152"
+msgid " (%dp - nothing better offered)"
+msgstr ""
+
+msgctxt "#32153"
+msgid " (pruned %d old)"
+msgstr ""
+
+msgctxt "#32154"
+msgid "Playing local trailer"
+msgstr ""
+
+msgctxt "#32155"
+msgid "Resolving trailer stream for %s..."
+msgstr ""
+
+msgctxt "#32156"
+msgid "Trying alternate trailer for %s..."
+msgstr ""
+
+msgctxt "#32157"
+msgid "Could not stream trailer.\n%s"
+msgstr ""
+
+msgctxt "#32158"
+msgid "Fetching trailers for %s..."
+msgstr ""
+
+msgctxt "#32159"
+msgid "No YouTube trailers listed for %s"
+msgstr ""
+
+msgctxt "#32160"
+msgid "Trailer"
+msgstr ""
+
+msgctxt "#32161"
+msgid "Choose trailer - %s"
+msgstr ""
+
+msgctxt "#32162"
+msgid "Trailer not found locally"
+msgstr ""
+
+msgctxt "#32163"
+msgid "ffmpeg is not installed. Install ffmpeg from Settings -> Maintenance."
+msgstr ""
+
+msgctxt "#32164"
+msgid "Normalizing audio for %s"
+msgstr ""
+
+msgctxt "#32165"
+msgid "Processing audio with ffmpeg..."
+msgstr ""
+
+msgctxt "#32166"
+msgid "Audio normalization cancelled"
+msgstr ""
+
+msgctxt "#32167"
+msgid "Audio normalization failed.\n%s"
+msgstr ""
+
+msgctxt "#32168"
+msgid "Delete local trailer:\n%s?"
+msgstr ""
+
+msgctxt "#32169"
+msgid "Deleted %s"
+msgstr ""
+
+msgctxt "#32170"
+msgid "Could not delete trailer"
+msgstr ""
+
+msgctxt "#32171"
+msgid "Set your TMDb API key in add-on settings first."
+msgstr ""
+
+msgctxt "#32172"
+msgid "Set your trailer folder in add-on settings first."
+msgstr ""
+
+msgctxt "#32173"
+msgid "Trailer folder must be a local/OS-mounted path (not %s://)."
+msgstr ""
+
+msgctxt "#32174"
+msgid "yt-dlp is not installed. Run 'Install / update yt-dlp' from Settings -> Maintenance."
+msgstr ""
+
+msgctxt "#32175"
+msgid "Download up to %d missing trailer(s) to fill folder (%d of %d)?"
+msgstr ""
+
+msgctxt "#32176"
+msgid "Folder full (%d/%d) - how many new trailers?"
+msgstr ""
+
+msgctxt "#32177"
+msgid "Finding trailers to download..."
+msgstr ""
+
+msgctxt "#32178"
+msgid "[%d/%d] Checking %s"
+msgstr ""
+
+msgctxt "#32179"
+msgid "Auto-fill cancelled (%d downloaded)"
+msgstr ""
+
+msgctxt "#32180"
+msgid "No new trailers available to download"
+msgstr ""
+
+msgctxt "#32181"
+msgid "Auto-fill saved %d trailer(s)"
+msgstr ""
+
+msgctxt "#32182"
+msgid " (%d failed)"
+msgstr ""
+
+msgctxt "#32183"
+msgid "Delete local trailer for:\n%s?"
+msgstr ""
+
+msgctxt "#32184"
+msgid "Deleted trailer for %s"
+msgstr ""
+
+msgctxt "#32185"
+msgid "Pruned %d trailer(s)"
+msgstr ""
+
+msgctxt "#32186"
+msgid "Certification (%s): %s"
+msgstr ""
+
+msgctxt "#32187"
+msgid "Certification (US): %s"
+msgstr ""
+
+msgctxt "#32188"
+msgid "Certification (%s): Not rated"
+msgstr ""
+
+msgctxt "#32189"
+msgid "Theatrical release: %s"
+msgstr ""
+
+msgctxt "#32190"
+msgid "Runtime: %s min"
+msgstr ""
+
+msgctxt "#32191"
+msgid "Runtime: unknown"
+msgstr ""
+
+msgctxt "#32192"
+msgid "Rating: %.1f from %s votes"
+msgstr ""
+
+msgctxt "#32193"
+msgid "Details"
+msgstr ""
+
+msgctxt "#32194"
+msgid "Installing yt-dlp"
+msgstr ""
+
+msgctxt "#32195"
+msgid "Installation cancelled"
+msgstr ""
+
+msgctxt "#32196"
+msgid "Installing ffmpeg"
+msgstr ""
+
+msgctxt "#32197"
+msgid "No trailers in folder"
+msgstr ""
+
+msgctxt "#32198"
+msgid "Normalize audio (EBU R128 loudnorm) across %d trailer(s)?"
+msgstr ""
+
+msgctxt "#32199"
+msgid "Normalizing audio..."
+msgstr ""
+
+msgctxt "#32200"
+msgid "Cancelled (%d trailer(s) normalized)"
+msgstr ""
+
+msgctxt "#32201"
+msgid "Normalized %d trailer(s)"
+msgstr ""
+
+msgctxt "#32202"
+msgid "%s (unsupported network URL - use local/OS mount)"
+msgstr ""
+
+msgctxt "#32203"
+msgid "not set"
+msgstr ""
+
+msgctxt "#32204"
+msgid "enabled"
+msgstr ""
+
+msgctxt "#32205"
+msgid "disabled"
+msgstr ""
+
+msgctxt "#32206"
+msgid "installed (up to %dp, audio normalization %s)"
+msgstr ""
+
+msgctxt "#32207"
+msgid "not installed (360p only)"
+msgstr ""
+
+msgctxt "#32208"
+msgid "not installed"
+msgstr ""
+
+msgctxt "#32209"
+msgid "Trailer folder: %s\nTrailers: %d of %d\nyt-dlp: %s\nffmpeg: %s"
+msgstr ""
+
+msgctxt "#32210"
+msgid "Missing movie details"
+msgstr ""
+
+msgctxt "#32211"
+msgid "Missing movie ID"
+msgstr ""
+
+msgctxt "#32212"
+msgid "Genre exclusions cleared"
+msgstr ""

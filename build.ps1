@@ -44,7 +44,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem | Out-Null
 # Things that must never end up inside the zip.
 $excludeDirs = @('__pycache__', '.git', '.github', '.svn', '.vs', '.vscode',
                  '.idea', 'dist', 'build', 'test', 'tests')
-$excludeFiles = @('build.ps1', 'build.bat', '*.pyc', '*.pyo', '*.zip',
+$excludeFiles = @('build.ps1', 'build.bat', 'build.py', '*.pyc', '*.pyo', '*.zip',
                   '.gitignore', '.gitattributes', 'Thumbs.db', '.DS_Store',
                   '*.bak', '*.orig', '*~')
 
@@ -55,7 +55,7 @@ function Write-Warn($message) { Write-Host "    $message" -ForegroundColor Yello
 # ---------------------------------------------------------------- validate --
 
 $buildRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$buildRoot = $buildRoot.TrimEnd('\')
+$buildRoot = $buildRoot.TrimEnd('\', '/')
 
 function Find-AddonRoot($start) {
     # The script may sit inside the add-on folder, or one level above it beside
@@ -63,7 +63,7 @@ function Find-AddonRoot($start) {
     if (Test-Path -LiteralPath (Join-Path $start 'addon.xml')) { return $start }
     $found = @(Get-ChildItem -LiteralPath $start -Directory -ErrorAction SilentlyContinue |
                Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'addon.xml') })
-    if ($found.Count -eq 1) { return $found[0].FullName.TrimEnd('\') }
+    if ($found.Count -eq 1) { return $found[0].FullName.TrimEnd('\', '/') }
     if ($found.Count -gt 1) {
         $names = ($found | ForEach-Object { $_.Name }) -join ', '
         throw "Found $($found.Count) add-ons under '$start' ($names). Pass -Source to pick one."
@@ -72,7 +72,7 @@ function Find-AddonRoot($start) {
 }
 
 if ($Source) {
-    $sourceRoot = (Resolve-Path -LiteralPath $Source).ProviderPath.TrimEnd('\')
+    $sourceRoot = (Resolve-Path -LiteralPath $Source).ProviderPath.TrimEnd('\', '/')
     if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot 'addon.xml'))) {
         throw "No addon.xml found in '$sourceRoot'. Point -Source at the add-on folder."
     }
@@ -119,10 +119,11 @@ if ($folderName -ne $addonId) {
 # had every one of its files packaged unchecked.
 # @() so a lone .py file still exposes .Count under Set-StrictMode.
 $pyFiles = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter '*.py' |
-            Where-Object { $_.FullName -notmatch '\\__pycache__\\' })
+            Where-Object { $_.FullName -notmatch '[/\\]__pycache__([/\\]|$)' })
 
 if (-not $SkipSyntaxCheck -and $pyFiles.Count -gt 0) {
     $python = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $python) { $python = Get-Command python3 -ErrorAction SilentlyContinue }
     if (-not $python) { $python = Get-Command py -ErrorAction SilentlyContinue }
     if ($python) {
         Write-Step "Checking Python syntax"
@@ -145,8 +146,8 @@ Get-ChildItem -LiteralPath $sourceRoot -Recurse -Directory -Filter '__pycache__'
 Write-Step "Collecting files"
 
 $files = Get-ChildItem -LiteralPath $sourceRoot -Recurse -File | Where-Object {
-    $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\')
-    $segments = $relative.Split('\')
+    $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\', '/')
+    $segments = @($relative -split '[/\\]')
     $dirs = @($segments[0..([Math]::Max($segments.Length - 2, 0))])
 
     $inExcludedDir = $false
@@ -186,7 +187,7 @@ if ($Clean -and (Test-Path -LiteralPath $OutDir)) {
 if (-not (Test-Path -LiteralPath $OutDir)) {
     New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 }
-$OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath.TrimEnd('\')
+$OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath.TrimEnd('\', '/')
 
 $zipPath = Join-Path $OutDir "$addonId-$addonVersion.zip"
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
@@ -195,16 +196,28 @@ if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force 
 
 Write-Step "Writing $zipPath"
 
+$writtenEntries = @{}
 $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($file in ($files | Sort-Object FullName)) {
-        $relative = $file.FullName.Substring($sourceRoot.Length).TrimStart('\')
+        $relative = $file.FullName.Substring($sourceRoot.Length).TrimStart('\', '/')
         # Kodi needs one top-level folder named after the id, and zip entry
         # names must use forward slashes regardless of the host OS.
         $entryName = "$addonId/" + ($relative -replace '\\', '/')
         [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $zip, $file.FullName, $entryName,
             [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        $writtenEntries[$entryName] = $true
+    }
+    foreach ($extra in @('README.md', 'LICENSE')) {
+        $extraPath = Join-Path $buildRoot $extra
+        $extraEntry = "$addonId/$extra"
+        if ((Test-Path -LiteralPath $extraPath) -and (-not $writtenEntries.ContainsKey($extraEntry))) {
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, $extraPath, $extraEntry,
+                [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            $writtenEntries[$extraEntry] = $true
+        }
     }
 } finally {
     $zip.Dispose()

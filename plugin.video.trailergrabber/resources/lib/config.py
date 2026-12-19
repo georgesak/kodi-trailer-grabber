@@ -25,11 +25,24 @@ def localise(string_id):
     return ADDON.getLocalizedString(string_id)
 
 
+def tr(string_id, fallback=""):
+    """Return localized string for `string_id`, falling back to `fallback`."""
+    text = localise(string_id)
+    return text if text else fallback
+
+
+def reload_addon():
+    """Refresh the cached Addon handle (e.g. after openSettings())."""
+    global ADDON
+    ADDON = xbmcaddon.Addon()
+    return ADDON
+
+
 # ----------------------------------------------------------------- accessors
 
 def get(key, default=""):
     try:
-        value = xbmcaddon.Addon().getSetting(key)
+        value = ADDON.getSetting(key)
     except Exception:
         return default
     return value if value != "" else default
@@ -133,5 +146,16 @@ def playback_engine():
     return engine if engine in ("auto", "direct", "youtube") else "auto"
 
 
+def is_vfs_path(path):
+    """True when path is a Kodi virtual filesystem URL (e.g. smb://, nfs://)."""
+    return bool(path and "://" in path)
+
+
+def allow_insecure_ssl():
+    """Whether yt-dlp should skip HTTPS certificate verification."""
+    return get_bool("allow_insecure_ssl", False)
+
+
 def open_settings():
     ADDON.openSettings()
+    reload_addon()
