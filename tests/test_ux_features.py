@@ -286,7 +286,7 @@ class TestUxFeatures(unittest.TestCase):
         self.assertIn("height<=720", captured["format"])
         self.assertEqual(
             captured["extractor_args"]["youtube"]["player_client"],
-            ["default", "android"],
+            ["web_embedded", "default"],
         )
 
 

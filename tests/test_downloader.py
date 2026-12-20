@@ -156,15 +156,14 @@ class TestDownloader(unittest.TestCase):
         self.assertIn("smb://", STATE.directory_items[0][2].label)
 
     def test_ssl_default_and_client_args(self):
-        self.assertEqual(
-            downloader._client_args(False),
-            {"youtube": {"player_client": ["android", "default"]}},
-        )
-        self.assertEqual(
-            downloader._client_args(True),
-            {"youtube": {"player_client": ["default", "android"]}},
-        )
-        self.assertFalse(downloader._base_options(None, 1080)["nocheckcertificate"])
+        expected_clients = {"youtube": {"player_client": ["web_embedded", "default"]}}
+        self.assertEqual(downloader._client_args(False), expected_clients)
+        self.assertEqual(downloader._client_args(True), expected_clients)
+        base_opts = downloader._base_options(None, 1080)
+        self.assertFalse(base_opts["nocheckcertificate"])
+        self.assertIn("js_runtimes", base_opts)
+        self.assertEqual(base_opts["remote_components"], ["ejs:github"])
+        self.assertIn("cachedir", base_opts)
         STATE.settings["allow_insecure_ssl"] = "true"
         self.assertTrue(downloader._base_options(None, 1080)["nocheckcertificate"])
 
@@ -194,6 +193,76 @@ class TestDownloader(unittest.TestCase):
         self.assertEqual(err, "")
         self.assertEqual(url, "https://example.invalid/video.mp4")
         self.assertFalse(captured["nocheckcertificate"])
+        self.assertEqual(captured["extractor_args"], expected_clients)
+        self.assertIn("js_runtimes", captured)
+        self.assertEqual(captured["remote_components"], ["ejs:github"])
+        self.assertIn("cachedir", captured)
+
+    def test_format_selector_prefers_https_without_ffmpeg_and_avc1_with_ffmpeg(self):
+        no_ff = downloader._format_selector(720, False)
+        self.assertTrue(
+            no_ff.startswith(
+                "best[protocol=https][vcodec!=none][acodec!=none][height<=720]/"
+                "best[protocol=https][vcodec!=none][acodec!=none]/"
+            )
+        )
+        self.assertIn("best[vcodec!=none][acodec!=none][height<=720]", no_ff)
+
+        with_ff = downloader._format_selector(1080, True)
+        self.assertIn("bestvideo[height<=1080][vcodec^=avc1]+bestaudio[acodec^=mp4a]/", with_ff)
+        self.assertIn("best[height<=1080][vcodec^=avc1]/", with_ff)
+        self.assertLess(
+            with_ff.index("best[height<=1080][vcodec^=avc1]/"),
+            with_ff.index("best[height<=1080]/"),
+        )
+
+    def test_ensure_companions_called_before_options_in_probe_stream_and_download(self):
+        out_path = os.path.join(self.tmpdir.name, "Order 2026.mp4")
+        events = []
+
+        class FakeYoutubeDL:
+            def __init__(self, options):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def extract_info(self, url, download=True, process=True):
+                if download:
+                    with open(out_path, "wb") as handle:
+                        handle.write(b"v")
+                    return {"requested_downloads": [{"filepath": out_path}]}
+                return {"url": "https://example.invalid/v.mp4", "height": 720}
+
+        fake_ytdlp = types.SimpleNamespace(YoutubeDL=FakeYoutubeDL)
+
+        def fake_ensure(mod):
+            events.append("ensure_companions")
+            return mod
+
+        def fake_js_runtimes():
+            events.append("js_runtimes")
+            return {"quickjs": {"path": "/tmp/qjs"}}
+
+        with mock.patch.object(downloader.kodi_compat, "apply"), \
+                mock.patch.object(downloader.ytdlp_loader, "load", return_value=fake_ytdlp), \
+                mock.patch.object(downloader.ytdlp_loader, "ensure_companions", side_effect=fake_ensure), \
+                mock.patch.object(downloader.ytdlp_loader, "js_runtimes", side_effect=fake_js_runtimes), \
+                mock.patch.object(downloader.ffmpeg_loader, "find", return_value=None):
+            events.clear()
+            downloader.probe_info("abc123")
+            self.assertEqual(events, ["ensure_companions", "js_runtimes"])
+
+            events.clear()
+            downloader.get_stream_url("abc123")
+            self.assertEqual(events, ["ensure_companions", "js_runtimes"])
+
+            events.clear()
+            downloader.download("abc123", "Order", "2026")
+            self.assertEqual(events, ["ensure_companions", "js_runtimes"])
 
     def test_cancel_during_download_cleans_partials_and_logs_no_error(self):
         existing = os.path.join(self.tmpdir.name, "Movie 2026.mp4")

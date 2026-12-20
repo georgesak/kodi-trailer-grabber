@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="plugin.video.trailergrabber"
        name="Trailer Grabber"
-       version="3.0.0"
+       version="3.0.1"
        provider-name="Georges Khalil">
 
   <requires>
@@ -10,6 +10,7 @@
          will be used. If not, the add-on can fetch yt-dlp into its own profile
          directory (Settings > Maintenance > Install / update yt-dlp). -->
     <import addon="script.module.yt-dlp" optional="true"/>
+    <import addon="script.module.certifi" optional="true"/>
   </requires>
 
   <extension point="xbmc.python.pluginsource" library="addon.py">
@@ -23,7 +24,14 @@
     <license>MIT</license>
     <website>https://github.com/georgesak/Kodi-Trailer-Grabber</website>
     <source>https://github.com/georgesak/Kodi-Trailer-Grabber</source>
-    <news>v3.0.0
+    <news>v3.0.1
+- Fixed YouTube downloads failing due to YouTube EJS JS-challenge and anti-bot enforcement
+- Bundled yt-dlp-ejs, certifi, and static QuickJS (quickjs-ng) runtime with automatic on-demand install
+- Switched YouTube player client selection to web_embedded + default (removed broken android client)
+- Added Python version compatibility check in yt-dlp installer for Python &lt; 3.11 runtimes
+- Preferred direct HTTPS progressive MP4 downloads when ffmpeg is not installed
+
+v3.0.0
 - Added TMDb movie search, Local Trailers browser, and Auto-fill batch downloader
 - Added HD preview streaming with multi-candidate fallback and movie artwork
 - Single-pass YouTube extraction reuse and single-scan directory rendering

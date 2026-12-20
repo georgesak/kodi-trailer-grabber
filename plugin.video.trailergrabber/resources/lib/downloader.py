@@ -178,27 +178,38 @@ def _format_selector(max_height, have_ffmpeg):
         return (
             "bestvideo[height<=%(h)d][vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
             "bestvideo[height<=%(h)d]+bestaudio/"
+            "best[height<=%(h)d][vcodec^=avc1]/"
             "best[height<=%(h)d]/"
             "best" % {"h": max_height}
         )
     return (
+        "best[protocol=https][vcodec!=none][acodec!=none][height<=%(h)d]/"
+        "best[protocol=https][vcodec!=none][acodec!=none]/"
         "best[vcodec!=none][acodec!=none][height<=%(h)d]/"
         "best[vcodec!=none][acodec!=none]" % {"h": max_height}
     )
 
 
-def _client_args(have_ffmpeg):
+def _client_args(have_ffmpeg=True):
     """Which YouTube clients to ask, and why.
 
-    Some videos are refused by the default clients ("This video is not
-    available") but served fine to the android one, so with ffmpeg we offer
-    both and let yt-dlp pick the best format across the pool. The default
-    clients stay first: android alone caps everything at its 360p
-    progressive stream. Without ffmpeg that stream is all we can use anyway.
+    YouTube now enforces PO Tokens / SABR on the android client and
+    aggressively bot-walls anonymous watch-page clients (including visionos)
+    on studio trailers. Offering web_embedded first bypasses that wall on
+    embeddable trailers, with yt-dlp's default pool as fallback.
     """
-    if have_ffmpeg:
-        return {"youtube": {"player_client": ["default", "android"]}}
-    return {"youtube": {"player_client": ["android", "default"]}}
+    return {"youtube": {"player_client": ["web_embedded", "default"]}}
+
+
+def _runtime_options():
+    """JS runtime, EJS remote fallback, and persistent cache options."""
+    opts = {
+        "js_runtimes": ytdlp_loader.js_runtimes(),
+        "remote_components": ["ejs:github"],
+    }
+    if config.PROFILE_PATH:
+        opts["cachedir"] = os.path.join(config.PROFILE_PATH, "cache")
+    return opts
 
 
 def _base_options(ffmpeg_dir, max_height):
@@ -215,6 +226,7 @@ def _base_options(ffmpeg_dir, max_height):
         "postprocessors": [],
         "extractor_args": _client_args(bool(ffmpeg_dir)),
     }
+    options.update(_runtime_options())
     if ffmpeg_dir:
         options["ffmpeg_location"] = ffmpeg_dir
         options["merge_output_format"] = "mp4"
@@ -241,6 +253,7 @@ def probe_info(youtube_key):
     yt_dlp = ytdlp_loader.load()
     if yt_dlp is None:
         return 0, None, "yt-dlp is not installed"
+    yt_dlp = ytdlp_loader.ensure_companions(yt_dlp)
 
     options = _base_options(ffmpeg_loader.find(), config.max_height())
     url = "https://www.youtube.com/watch?v=%s" % youtube_key
@@ -282,6 +295,7 @@ def get_stream_url(youtube_key):
     yt_dlp = ytdlp_loader.load()
     if yt_dlp is None:
         return None, "yt-dlp is not installed"
+    yt_dlp = ytdlp_loader.ensure_companions(yt_dlp)
 
     max_h = config.max_height()
     options = {
@@ -297,10 +311,9 @@ def get_stream_url(youtube_key):
         "nocheckcertificate": config.allow_insecure_ssl(),
         "retries": 2,
         "socket_timeout": 15,
-        "extractor_args": {
-            "youtube": {"player_client": ["default", "android"]}
-        },
+        "extractor_args": _client_args(True),
     }
+    options.update(_runtime_options())
     url = "https://www.youtube.com/watch?v=%s" % youtube_key
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -411,6 +424,7 @@ def download(
             "yt-dlp is not installed. Open the add-on settings and run "
             "'Install / update yt-dlp'."
         )
+    yt_dlp = ytdlp_loader.ensure_companions(yt_dlp)
 
     folder = config.trailer_dir()
     if not folder:

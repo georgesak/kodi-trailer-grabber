@@ -129,7 +129,7 @@ class TestLocalizationAndPackaging(unittest.TestCase):
 
     def test_addon_xml_v3_metadata_and_rgb_icon(self):
         root = ET.parse(os.path.join(ADDON_ROOT, "addon.xml")).getroot()
-        self.assertEqual(root.attrib["version"], "3.0.0")
+        self.assertEqual(root.attrib["version"], "3.0.1")
         py_req = root.find("./requires/import[@addon='xbmc.python']")
         self.assertIsNotNone(py_req)
         self.assertEqual(py_req.attrib["version"], "3.0.1")
@@ -158,7 +158,7 @@ class TestLocalizationAndPackaging(unittest.TestCase):
             zip_path = build.build_addon(out_dir=tmpdir, skip_syntax_check=True)
             self.assertEqual(
                 os.path.basename(zip_path),
-                "plugin.video.trailergrabber-3.0.0.zip",
+                "plugin.video.trailergrabber-3.0.1.zip",
             )
             with zipfile.ZipFile(zip_path, "r") as zf:
                 names = zf.namelist()

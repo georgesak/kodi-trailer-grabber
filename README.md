@@ -34,7 +34,7 @@ Kodi will now update **Trailer Grabber** automatically whenever a new release is
 
 ### Option B: Standalone zip install (manual updates)
 
-1. Download `plugin.video.trailergrabber-3.0.0.zip` from [the latest release](https://github.com/georgesak/kodi-trailer-grabber/releases/latest).
+1. Download `plugin.video.trailergrabber-3.0.1.zip` from [the latest release](https://github.com/georgesak/kodi-trailer-grabber/releases/latest).
 2. Kodi → Add-ons → **Install from zip file** → pick the zip.
 3. Open the add-on's settings.
 
@@ -44,7 +44,7 @@ Kodi will now update **Trailer Grabber** automatically whenever a new release is
 | --- | --- | --- |
 | TMDb API key | General → API key | A free [v3 key](https://www.themoviedb.org/settings/api). Typing on a remote is miserable — Kodi's web interface from a laptop is easier. |
 | Trailer folder | General → Folder | A **local or OS-mounted** folder PreShow reads its random trailers from (mount SMB/NFS shares at the OS/LibreELEC level rather than using `smb://` or `nfs://` URLs). |
-| yt-dlp | Maintenance → Install / update yt-dlp | Required. Atomic, SHA-256-verified install into the add-on profile directory. Re-run every couple of months; YouTube changes things. |
+| yt-dlp | Maintenance → Install / update yt-dlp | Required. Atomic, SHA-256-verified install into the add-on profile directory (selects a Python-compatible `yt-dlp` release and bundles `yt-dlp-ejs`, `certifi`, and a static `QuickJS` runtime for YouTube JS challenge solving). Re-run every couple of months; YouTube changes things. |
 | ffmpeg | Maintenance → Install / update ffmpeg | Optional, ~128 MB. Static builds supported on Linux x64/ARM64 and Windows x64/ARM64; elsewhere install `ffmpeg` on `PATH`. See below. |
 
 If both a profile `vendor/` copy (from **Install / update yt-dlp**) and `script.module.yt-dlp` are present, the profile `vendor/` copy takes priority so you can stay ahead of lagging Kodi repo packages; `script.module.yt-dlp` is used automatically otherwise.
@@ -110,7 +110,7 @@ python3 -m unittest discover -s tests -v
 python3 build.py --clean
 ```
 
-On Windows you can also run `./build.bat` (or `pwsh ./build.ps1` on Linux/macOS/Windows) to build the standalone plugin zip. `build.py` validates `addon.xml`, syntax-checks every Python module, packages `README.md` and `LICENSE` alongside the add-on under a single `<addon-id>/` top-level folder with forward slashes, and builds `dist/plugin.video.trailergrabber-3.0.0.zip`.
+On Windows you can also run `./build.bat` (or `pwsh ./build.ps1` on Linux/macOS/Windows) to build the standalone plugin zip. `build.py` validates `addon.xml`, syntax-checks every Python module, packages `README.md` and `LICENSE` alongside the add-on under a single `<addon-id>/` top-level folder with forward slashes, and builds `dist/plugin.video.trailergrabber-3.0.1.zip`.
 
 ## Layout
 
@@ -134,7 +134,7 @@ On Windows you can also run `./build.bat` (or `pwsh ./build.ps1` on Linux/macOS/
             ├── http_util.py      streaming downloads, SHA-256, User-Agent, cancel
             ├── tmdb.py           TMDb client (stdlib only, interruptible backoff)
             ├── genres.py         genre cache and multi-select dialog
-            ├── ytdlp_loader.py   atomic SHA-256-verified yt-dlp installer
+            ├── ytdlp_loader.py   atomic SHA-256-verified yt-dlp + EJS/certifi/QuickJS installer
             ├── ffmpeg_loader.py  atomic SHA-256-verified Linux/Windows ffmpeg installer
             ├── kodi_compat.py    works around Kodi's broken datetime.strptime
             └── downloader.py     probe reuse, format selection, loudnorm, FIFO prune

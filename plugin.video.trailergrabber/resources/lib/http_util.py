@@ -4,7 +4,7 @@ import hashlib
 import os
 import urllib.request
 
-USER_AGENT = "Kodi-Trailer-Grabber/3.0.0"
+USER_AGENT = "Kodi-Trailer-Grabber/3.0.1"
 CHUNK_SIZE = 64 * 1024
 
 
